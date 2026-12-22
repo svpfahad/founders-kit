@@ -41,7 +41,7 @@ import { orderCalls, readBookings, readBriefs, type Booking, type Brief } from '
 import { readEngineFacts, readUsage, type EngineFacts, type Usage } from './readers/engine.ts';
 import { calendarStatus, mergeCalendar, readCalendar, type CalendarRead } from './readers/calendar.ts';
 import { FEED_MISSING, NEED_DETAIL_MAX, readFeed, type FeedNeedRow, type FeedRead } from './readers/feed.ts';
-import { applyPortal, ASK_RECORDING, emptyInterviews, readInterviews, recordingNotes, settleToday, type Interviews } from './readers/interviews.ts';
+import { applyPortal, ASK_RECORDING, emptyInterviews, readInterviews, recordingNotes, settleToday, type InterviewSlot, type Interviews } from './readers/interviews.ts';
 import { newsFrom, type News } from './readers/news.ts';
 import { readOutreach, type OutreachNumbers } from './readers/outreach.ts';
 import {
@@ -618,8 +618,10 @@ function callNeeds(b: Bundle): NeedItem[] {
 export const PORTAL_GRACE_DAYS = 2;
 
 /** Why a held interview is a need, as the kit is set up: the autopilot submits, or the founder does. */
-function notSubmitted(draft: boolean): string {
-  if (draft) return 'The draft is in the portal and is not submitted. Read it there and press Submit.';
+function notSubmitted(slot: InterviewSlot): string {
+  if (slot.draft) return 'The draft is in the portal and is not submitted. Read it there and press Submit.';
+  // The autopilot never submits these, and prepares none before it knows how the programme wants them.
+  if (slot.written) return 'It was answered in writing, and there is no draft of it in the portal yet. If you have not told the autopilot what your programme wants there, do it in a note.';
   return KIT.autopilotSubmits
     ? 'The autopilot has not managed to submit it, and the portal does not show it as submitted.'
     : 'The portal does not show it as submitted, and there is no draft of it there yet.';
@@ -639,7 +641,7 @@ function portalNeeds(b: Bundle): NeedItem[] {
         id: `portal-${slot.no}`,
         kind: 'portal',
         title: who === null ? `Submit interview${number} in the portal` : fit('Submit the ', who, ' interview in the portal', 80),
-        detail: `${who === null ? `The tracker names it ${quoted(slot.name)}. ` : ''}Interviewed ${dayLabel(slot.date)}. ${notSubmitted(slot.draft)}`,
+        detail: `${who === null ? `The tracker names it ${quoted(slot.name)}. ` : ''}Interviewed ${dayLabel(slot.date)}. ${notSubmitted(slot)}`,
         source: 'Portal',
         action: { label: 'Open portal', kind: 'url', target: STAGE02.portalUrl },
         canTick: true,

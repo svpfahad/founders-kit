@@ -11,11 +11,13 @@ installControls();
 const { addNote, endPause, pauseAutopilot, resumeAutopilot } = await import('../src/control.ts');
 const { KIT_CONFIG } = await import('../src/config.ts');
 const { Hub, startWatching } = await import('../src/events.ts');
+const { whenMacAnswers } = await import('../src/lib/access.ts');
 
 const START = new Date('2026-12-20T09:00:00Z');
 const minutes = (n: number): Date => new Date(START.getTime() + n * 60_000);
 const state = (): string => /^Autopilot: .*$/m.exec(controlText())?.[0] ?? '';
-const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+/** The server looks at the pause as soon as macOS has answered it, however long that takes on a busy Mac. */
+const tick = (): Promise<void> => whenMacAnswers().then(() => new Promise((resolve) => setImmediate(resolve)));
 
 beforeEach(() => startRunning(START));
 

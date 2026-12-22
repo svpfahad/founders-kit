@@ -269,6 +269,7 @@ describe('lists, numbers and choices', () => {
     assert.equal(says('models.autopilot', 'a b'), MESSAGES.model);
     assert.equal(says('hq', 'yes'), MESSAGES.yesNo);
     assert.equal(says('channels.apollo', 1), MESSAGES.yesNo);
+    assert.equal(says('programme.writtenAnswers', 'yes'), MESSAGES.yesNo);
     accepts('calendar.ignoreCalendars', ['#holiday@group.v.calendar.google.com', 'Family']);
     assert.equal(says('calendar.ignoreCalendars', ['a\nb'], 'calendar.ignoreCalendars.0'), MESSAGES.oneLine);
     assert.equal(says('calendar.ignoreCalendars', 'x'), MESSAGES.list);
@@ -506,8 +507,8 @@ describe('values that pass as text but make no sense', () => {
     const old = mine();
     delete old.programme;
     const { config, filled } = completeConfig(old, EXAMPLE);
-    assert.deepEqual(config.programme, { stageName: EXAMPLE.programme.stageName });
-    assert.deepEqual(filled.filter((key) => key.startsWith('programme.')), ['programme.stageName']);
+    assert.deepEqual(config.programme, { stageName: EXAMPLE.programme.stageName, writtenAnswers: false }, 'interviews in writing stay off until the founder switches them on');
+    assert.deepEqual(filled.filter((key) => key.startsWith('programme.')), ['programme.stageName', 'programme.writtenAnswers']);
     assert.deepEqual(keys(config).sort(), ['programme.confirmationEmail', 'programme.dueDate', 'programme.interviewsNeeded', 'programme.name', 'programme.portalUrl']);
   });
 

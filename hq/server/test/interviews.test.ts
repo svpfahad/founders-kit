@@ -20,6 +20,24 @@ function parse(rows: string[], now = NOW) {
   return parseInterviews(`${HEADER}\n${rows.join('\n')}\n`, now);
 }
 
+describe('an interview in writing', () => {
+  const written = (date: string, format = 'written (LinkedIn)', portal = '') => must(parse([`08,Prof. Rolf Dahl,Org,,,,${date},${format},,rolf@example.edu,,none needed: answered in writing,,,${portal},"answered in writing ${date}, no call because he travels"`]).slots[0]);
+
+  it('is held on its own day: no call is still to come', () => {
+    assert.equal(written('2026-12-20').state, 'held');
+    assert.equal(written('2026-12-20', 'Google Meet').state, 'booked', 'a call of today is still ahead');
+    assert.equal(written('2026-12-19').state, 'held');
+    assert.equal(written('2026-12-21').state, 'booked', 'a day that has not come yet says nothing about answers');
+    assert.equal(written('2026-12-20', 'written (email)', 'yes').state, 'submitted');
+  });
+
+  it('says nothing about a recording or a witness', () => {
+    const slot = written('2026-12-20');
+    assert.deepEqual([slot.written, slot.witness, slot.witnessUnsure, slot.saidNo, slot.recordingBarred], [true, false, false, false, false]);
+    assert.equal(written('2026-12-20', 'Google Meet').written, false);
+  });
+});
+
 describe('parseInterviews: the fixture file', () => {
   const { progress, slots } = parseInterviews(stage02Text('interview-tracker.csv'), NOW);
   const slot = (no: string) => must(slots.find((s) => s.no === no), `slot ${no}`);

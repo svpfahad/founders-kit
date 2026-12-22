@@ -69,10 +69,11 @@ function lineOf(state: CallForm['state'], step: CallForm['step'], slot: Intervie
   if (state === 'sent') return 'In the portal, and the confirmation form is sent.';
   if (state === 'ready' && click?.refusedAt) return 'The autopilot did not take your click: it did not fit its tracker. Press again, or leave it: it looks at this call by itself later.';
   if (state === 'ready' && click?.droppedAt) return 'The tracker changed after your click, so HQ took the click back. Press again if this is still right.';
-  if (state === 'ready') return inPortal ? 'Already in the portal. Only the confirmation form is left to send.' : '';
+  if (state === 'ready') return inPortal ? 'Already in the portal. Only the confirmation form is left to send.' : slot.written ? 'Answered in writing, without a call.' : '';
   const late = click?.undoneAt ? 'The autopilot had already started when you pressed Undo. ' : '';
   if (state === 'working') {
     if (inPortal) return input.emailOn ? `${late}In the portal. The confirmation form is next.` : `${late}In the portal. Email is switched off, so the confirmation form waits until you switch it on.`;
+    if (slot.written) return `${late}The autopilot has it. It waits if it does not know yet what your programme wants in the portal for answers in writing.`;
     return `${late}The autopilot has it. If the ${step === 'prepare' ? 'transcript' : 'recording'} is not ready yet, it tries again by itself.`;
   }
   if (!input.engineOn) return 'The Claude app is closed. The autopilot does it once the app is open again.';
@@ -95,20 +96,24 @@ export function callForms(input: FormsInput): CallForm[] {
   const out: CallForm[] = [];
   for (const [slot, row] of formRows(slots)) {
     if (slot.date > today) continue;
-    const call = calls.get(slot);
+    // Answers in writing: no call to wait for, and the autopilot never submits them by itself.
+    const call = slot.written ? undefined : calls.get(slot);
+    const submits = input.autopilotSubmits && !slot.written;
     const click = formClick(clicks, row);
     // Today's call must have started. Without a call to go by, the row waits for the next day.
-    const started = slot.date < today || (Boolean(call?.start) && now.getTime() - new Date(call?.start as string).getTime() >= FORM_AFTER_MS);
+    const started = slot.date < today || slot.written || (Boolean(call?.start) && now.getTime() - new Date(call?.start as string).getTime() >= FORM_AFTER_MS);
     const submitted = slot.state === 'submitted';
     // A filled draft is the founder's to read and submit. Where the autopilot submits by itself, a
     // click it has not read yet can still be taken back, so that row stays "asked".
-    const yours = !submitted && slot.draft && !(input.autopilotSubmits && click !== undefined && !click.readAt);
+    const yours = !submitted && slot.draft && !(submits && click !== undefined && !click.readAt);
     // What was clicked stays in sight whatever happens to the call, so that it can be taken back.
     // A draft in the portal says by itself that the call took place.
     if (!click && !yours && (!started || call?.calendarFlag === 'cancelled')) continue;
 
     const sent = submitted && slot.formSent;
-    const step: CallForm['step'] = submitted || input.autopilotSubmits ? 'send' : 'prepare';
+    // The form confirms a call. Whether the programme wants one for answers in writing is not in the tracker, so HQ offers none.
+    if (slot.written && submitted && !sent) continue;
+    const step: CallForm['step'] = submitted || submits ? 'send' : 'prepare';
     const state: CallForm['state'] = sent ? 'sent' : yours ? 'yours' : !click ? 'ready' : click.readAt ? 'working' : 'asked';
     // A call that was moved: the bookings have the new day, the tracker still the old one.
     if (state === 'ready' && ahead.some((next) => personFit(slot, { name: next.call.person, email: next.email }) > 0)) continue;

@@ -60,7 +60,8 @@ export const EXAMPLE: KitConfig = {
     "portalUrl": "https://portal.example.com/interviews",
     "interviewsNeeded": 15,
     "dueDate": "2027-03-31",
-    "confirmationEmail": "programme@example.com"
+    "confirmationEmail": "programme@example.com",
+    "writtenAnswers": false
   },
   "witness": {
     "name": "",
@@ -336,6 +337,7 @@ export const RULES: KitRules = {
     "programme.interviewsNeeded": "Interviews needed",
     "programme.dueDate": "Due date",
     "programme.confirmationEmail": "Confirmation email address",
+    "programme.writtenAnswers": "Interviews in writing",
     "witness.name": "Witness name",
     "witness.org": "Witness organisation",
     "witness.email": "Witness email",

@@ -54,7 +54,8 @@
     "portalUrl": "https://portal.example.com/interviews",
     "interviewsNeeded": 15,
     "dueDate": "2027-03-31",
-    "confirmationEmail": "programme@example.com"
+    "confirmationEmail": "programme@example.com",
+    "writtenAnswers": false
   },
   "witness": {
     "name": "",

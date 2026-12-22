@@ -285,6 +285,17 @@ function Programme() {
           <Under fields={['calls.end', 'calls.start', 'calls.minutes']} />
         </div>
       </Group>
+      <Group title="Interviews in writing (optional)" sub="Some people would help but never find time for a call. The autopilot can send them a few questions, and they answer by email or on LinkedIn.">
+        <ul className="rows">
+          <SwitchRow
+            id="programme.writtenAnswers"
+            label="Offer questions in writing"
+            sub="Ask your programme first whether such an interview counts, and what to enter in the portal for it. Off: everybody is asked for a call."
+            on={form.values.programme.writtenAnswers}
+            onChange={(v) => set('programme.writtenAnswers', v)}
+          />
+        </ul>
+      </Group>
       <Group
         title="A witness (optional)"
         sub="Some people do not want to be recorded. If your programme accepts a witness instead, name one here: the autopilot invites them to such a call. If you leave this empty, you are asked for a name then."

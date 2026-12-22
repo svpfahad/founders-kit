@@ -133,6 +133,7 @@ export function Check({ onChange }: { onChange: (field: string) => void }) {
     },
   ];
   const closed = neverWriteTo(v);
+  programme.push({ label: 'Interviews in writing', field: 'programme.writtenAnswers', value: v.programme.writtenAnswers ? 'Offered to people who can’t do a call' : 'Off: everybody is asked for a call' });
   programme.push({ label: 'Never write to', field: 'neverWriteTo', value: closed.length ? lines(closed) : 'Nobody added. The programme and your witness are always on this list.' });
   const running: Row[] = [
     ...(mode === 'edit'

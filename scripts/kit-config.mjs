@@ -158,6 +158,7 @@ export const RULES = deepFreeze({
     'programme.interviewsNeeded': 'Interviews needed',
     'programme.dueDate': 'Due date',
     'programme.confirmationEmail': 'Confirmation email address',
+    'programme.writtenAnswers': 'Interviews in writing',
     'witness.name': 'Witness name',
     'witness.org': 'Witness organisation',
     'witness.email': 'Witness email',
@@ -774,6 +775,7 @@ export function validateConfig(config, options = {}) {
   else if (due > monthsAfter(today, 6)) warn('programme.dueDate', MESSAGES.dueFar);
   const confirmation = address('programme.confirmationEmail');
   if (confirmation && same(confirmation, get(example, 'programme.confirmationEmail'))) problem('programme.confirmationEmail', MESSAGES.example);
+  yesNo('programme.writtenAnswers');
 
   /* Witness: both the name and the email, or neither. */
   const witnessName = text('witness.name', { optional: true });

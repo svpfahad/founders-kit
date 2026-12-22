@@ -120,6 +120,24 @@ Give an answer that is true. If you will do it, you can say:
 
 If you don't know yet, say so, ask the programme, and write to the person afterwards.
 
+### When somebody can't do a call
+
+Some people would help but never find 15 minutes. The autopilot can send them 5 to 7 questions, and they answer in writing. This is off at the start, because not every programme counts such an interview.
+
+1. Ask your programme three things. Does an interview in writing count? What do I enter in the portal for it? Do you want the signed confirmation form for it?
+2. It counts: open **Health**, **Setup**, **Edit setup** in HQ. On the screen **Programme and calls** switch on **Offer questions in writing**. Save, and press **Update them** on **Home**.
+3. Type a note in HQ with what the programme said about the portal and the form. Until then the autopilot keeps these interviews out of the portal. It sends a confirmation form for them only if your note says that the programme wants one.
+
+What happens then:
+
+- The call stays the first ask. First messages and follow-ups add that a few questions in writing are fine too.
+- Whoever can't do a call gets the questions in the same conversation, and one reminder if no answer comes.
+- Answers that stay general get 2 or 3 more questions, once. If they are still general, the interview doesn't count.
+- You find the questions and answers in the `interviews` folder, in a file such as `07-answers.md`.
+- The autopilot never submits an interview in writing, also if it submits your calls. You read the draft in the portal and press Submit.
+- Somebody sends a voice message or a file: the autopilot doesn't open it. It asks you to.
+- Before you switch this off again, wait until nobody has open questions. With the switch off, the autopilot no longer treats their answers as an interview.
+
 ### After the call
 
 What happens depends on two choices you made on the screen **How it runs**.

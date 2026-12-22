@@ -72,6 +72,14 @@ test('the call days and hours come from the kit', async () => {
   );
 });
 
+test('somebody who cannot do a call: three questions and the call again, or left to the autopilot when interviews in writing are on', () => {
+  const says = (on: boolean) => render(template('prompts/reply-handler.template.md'), { ...KIT, programme: { ...KIT.programme, writtenAnswers: on } });
+  assert.match(says(false), /send three short questions about/);
+  assert.doesNotMatch(says(false), /send their answers/);
+  assert.match(says(true), /\n   - They can't do a call or find it hard[^\n]*send nothing\. The autopilot's next run does that[^\n]*\n   - They are away/);
+  assert.doesNotMatch(says(true), /three short questions/);
+});
+
 test('the wake instructions carry the founder and no unfilled placeholder, with and without a witness', () => {
   const withWitness = render(template('prompts/reply-handler.template.md'), KIT);
   const none = render(template('prompts/reply-handler.template.md'), { ...KIT, witness: { name: '', org: 'Example Hub', email: '' } });

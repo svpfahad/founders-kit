@@ -15,6 +15,9 @@ NEVER TWICE. Another run may be working. Right before you {{#if afterCall.portal
 ## A. WHICH INTERVIEWS
 
 Tracker rows with a name whose call is over: interview_date before today, or today with the start time in bookings.csv plus {{calls.minutes}} minutes plus 45 minutes already past. Skip a row when:
+{{#if programme.writtenAnswers}}
+- `format` starts with "written": there was no call. Part 6 of .kit/written-answers.md holds for it in place of parts B to D, after a click too;
+{{/if}}
 - `submitted_in_portal` starts with "yes" (only part E may be left);
 - the call was not recorded, they declined recording during it, or a witness joined (`audio_file`, `notes`, in any words): no portal entry, no form. No witness was there either: open .kit/no-recording.md now, part NO RECORDING AND NO WITNESS. Only a row whose `notes` say "the programme accepts it" goes on here, as that part says;
 - `notes` say "recording not used", and {{founder.firstName}} has written nothing about that recording since (part B, THE ANSWER);
@@ -84,7 +87,7 @@ In the same row write `duration_min` (the real minutes, if known) and `audio_fil
 
 ## E. THE CONFIRMATION FORM
 
-For every row whose `submitted_in_portal` starts with "yes", whose `confirmation_emailed` is empty and whose `confirmation_form_signed` is empty or "not sent yet". Not for a call with a witness or without recording (the exception: part A), not for someone who must not be contacted, and never twice to one person.
+For every row whose `submitted_in_portal` starts with "yes", whose `confirmation_emailed` is empty and whose `confirmation_form_signed` is empty or "not sent yet". Not for a call with a witness or without recording (the exception: part A), {{#if programme.writtenAnswers}}not for an interview in writing unless part 6 of .kit/written-answers.md says so, {{/if}}not for someone who must not be contacted, and never twice to one person.
 1. Look whether it went out already: in Gmail's Sent, every mail to that address since the call, under any subject (or the LinkedIn conversation). It is there: send nothing, only fill in the row.
 2. In the portal find the confirmation form of that interview, and click the button that prints or downloads the PDF. It lands in {{home}}/Downloads. It can take several tries: wait 10 seconds between them, 4 at most, then try next run. Open the newest one, check that name, organisation and date are this person's, and move it to interviews/Interview-Confirmation-<First>-<Last>.pdf, the name in plain Latin letters. No copy stays in Downloads.
 3. Email it from Gmail to the row's official_email, with the Cc of rule 8, subject "Interview confirmation form", the PDF attached (file_upload). In the VOICE rules: thank them for the call on <day>, one real point they made, ask them to fill in what is still open on the attached form, sign it with the date and email it to {{programme.confirmationEmail}} (a copy to {{founder.firstName}} is welcome). Say in one sentence what the form confirms, and only what it really says. After the signature and an empty line comes the agent note (rule 14): `Note: My AI agent sent this email automatically on my behalf.` (in an Arabic email: `ملاحظة: أرسل وكيل الذكاء الاصطناعي الخاص بي هذه الرسالة آليًا نيابةً عني.`). Check To, Cc, subject, text, the note as the last line, and that the attachment shows. If any is wrong, don't send.

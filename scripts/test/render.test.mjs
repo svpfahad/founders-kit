@@ -494,6 +494,7 @@ describe('the real kit', () => {
       c.channels = { linkedin: true, email: true, whatsapp: true, apollo: true };
       c.calendar = { ignoreCalendars: ['gym@example.org'], freeBusyOnlyCalendars: ['shared@example.org'] };
       c.email.sendFromUniversity = true;
+      c.programme.writtenAnswers = true;
       c.founder.fullName = 'نورة "N" التميمي';
     },
     'without HQ': (c) => (c.hq = false),
@@ -518,6 +519,40 @@ describe('the real kit', () => {
       assert.equal(prompt.split('<!-- hq-controls:end -->').length - 1, config.hq ? 1 : 0);
     });
   }
+
+  it('interviews in writing: off, only their own file names them; on, every step points to parts that exist', { skip }, () => {
+    const rendered = (change) => {
+      const home = scratch('home');
+      const { files } = renderAll({ config: settings(home, change), kitRoot: KIT, home });
+      return Object.fromEntries(files.filter((f) => f.path.endsWith('.md')).map((f) => [path.basename(f.path), String(f.content)]));
+    };
+    const off = rendered((c) => (c.programme.writtenAnswers = false));
+    assert.match(off['written-answers.md'], /switched off/);
+    assert.doesNotMatch(off['written-answers.md'], /^## /m);
+    for (const [name, text] of Object.entries(off)) if (name !== 'written-answers.md') assert.doesNotMatch(text, /written-answers|; questions/, name);
+    assert.match(off['autopilot-SKILL.md'], /send three short questions that fit them, and still ask/);
+
+    for (const portalSubmit of ['founder', 'autopilot']) {
+      const on = rendered((c) => {
+        c.programme.writtenAnswers = true;
+        c.afterCall.portalSubmit = portalSubmit;
+      });
+      const parts = [...on['written-answers.md'].matchAll(/^## (\d)\. /gm)].map((m) => Number(m[1]));
+      assert.deepEqual(parts, [1, 2, 3, 4, 5, 6]);
+      const named = Object.values(on).flatMap((text) => [...text.matchAll(/parts? (\d)(?: to (\d))? of \.kit\/written-answers\.md|written-answers\.md, part (\d)/gi)].flatMap((m) => [m[1], m[2], m[3]]).filter(Boolean).map(Number));
+      assert.ok(named.length >= 4 && named.every((n) => parts.includes(n)), String(named));
+      const main = on['autopilot-SKILL.md'];
+      assert.match(main, /new-people\.md, written-answers\.md, and find-people\.md for helpers/);
+      assert.match(main, /Can't do a call or finds it hard[^\n]*open \.kit\/written-answers\.md now/);
+      assert.doesNotMatch(main, /still ask for the 15 minutes/);
+      for (const list of [/^Warm leads: .*questions or founder_follows\.$/m, /^For people who never answered.*questions or founder_follows\./m]) assert.match(main, list, 'whoever has questions gets no nudge');
+      assert.match(on['after-call.md'], /- `format` starts with "written": there was no call\./);
+      assert.match(on['after-call.md'], /not for an interview in writing unless part 6 of \.kit\/written-answers\.md says so/);
+      assert.match(on['written-answers.md'], /THE CONFIRMATION FORM confirms a call, and there was none\. So send no form and mention none/);
+      assert.match(on['written-answers.md'], /NEVER PRESS SUBMIT for an interview in writing/);
+      assert.match(on['written-answers.md'], /My supervisors and I may read them, and I use an AI assistant to write them up/);
+    }
+  });
 
   it('gives the outreach folder page.js beside build-prep.py, as it is, and only when it is missing', { skip }, () => {
     const home = scratch('home');

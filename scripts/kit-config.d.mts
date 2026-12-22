@@ -48,6 +48,8 @@ export interface KitConfig {
     interviewsNeeded: number;
     dueDate: string;
     confirmationEmail: string;
+    /** Questions in writing for people who can't do a call. */
+    writtenAnswers: boolean;
   };
   witness: { name: string; org: string; email: string };
   calls: {

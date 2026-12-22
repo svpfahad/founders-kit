@@ -65,7 +65,7 @@ const ORDER = [
   'venture.name', 'venture.oneLiner', 'venture.doNotPitchBeforeCall', 'venture.researchTopic', 'venture.shortTopic', 'venture.whoCounts',
   'venture.segments', 'venture.declineAsk', 'venture.assumptions',
   'programme.name', 'programme.interviewsNeeded', 'programme.dueDate', 'programme.portalUrl', 'programme.confirmationEmail',
-  'calls.days', 'calls.start', 'calls.end', 'calls.minutes', 'witness.name', 'witness.email', 'witness.org', 'neverWriteTo',
+  'calls.days', 'calls.start', 'calls.end', 'calls.minutes', 'programme.writtenAnswers', 'witness.name', 'witness.email', 'witness.org', 'neverWriteTo',
   'channels', 'limits.emailsPer24h', 'limits.emailsPerRun', 'limits.linkedinNewPerDay', 'limits.linkedinNewPerRun', 'limits.bookingsPer24h',
   'schedule.cron', 'afterCall.portalSubmit', 'afterCall.transcripts', 'outreachFolder',
   'programme.stageName', 'email.sendFromUniversity', 'calls.gapMinutes', 'calls.minLeadHours', 'calls.windowDays',

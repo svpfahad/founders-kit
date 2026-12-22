@@ -439,6 +439,17 @@ describe("a slot dated today, once its call has ended", () => {
     assert.equal(must(settled.slots[0]).state, 'submitted');
   });
 
+  it('does not blame the autopilot for an interview in writing: it never submits those', () => {
+    const rows = (portal: string) => ['no,customer_name_or_code,interview_date,format,submitted_in_portal', `01,Ms. Ines Duarte,2026-12-10,written (email),${portal}`].join('\n');
+    writeFeed(HOME_COPY, { version: 1, updated: '2026-12-21 11:00', needs: [], updates: [] });
+    const detail = (portal: string) => {
+      fs.writeFileSync(path.join(stage02, 'interview-tracker.csv'), rows(portal));
+      return must(buildHome(gather(NOW)).needs.find((n) => n.kind === 'portal')).detail;
+    };
+    assert.match(detail(''), /^Interviewed Thu 10 Dec\. It was answered in writing, and there is no draft of it in the portal yet\./);
+    assert.match(detail('draft (portal slot 01; filled 2026-12-11 09:00)'), /The draft is in the portal and is not submitted\. Read it there and press Submit\.$/);
+  });
+
   it('leaves a call held today or yesterday to the autopilot, and asks only once it is two days old', () => {
     fs.writeFileSync(
       path.join(stage02, 'interview-tracker.csv'),

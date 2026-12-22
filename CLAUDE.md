@@ -10,7 +10,7 @@ If they want to set something up, change a setting or get going again, use the s
 - `setup.sh`: checks the Mac, builds and opens HQ. Safe to run again.
 - `kit.config.example.json`: every setting, with made-up values.
 - `scripts/kit-config.mjs`: the one place that knows what a valid setting is. `scripts/render.mjs`: turns settings into the files the kit uses.
-- `outreach/`: the autopilot's instructions as templates and `templates/`, what a new outreach folder starts with. `autopilot.template.md` is what every run reads. A run opens the others only when it needs them: `new-people`, `after-call`, `no-recording`, `feed`, and `find-people` for its helpers.
+- `outreach/`: the autopilot's instructions as templates and `templates/`, what a new outreach folder starts with. `autopilot.template.md` is what every run reads. A run opens the others only when it needs them: `new-people`, `after-call`, `no-recording`, `written-answers`, `feed`, and `find-people` for its helpers.
 - `hq/`: the dashboard (server, screens, Mac app). `relay/`: the optional mail watcher, with its own README.
 
 ## Where the founder's data is
@@ -26,11 +26,11 @@ Not in this folder. The settings are in `~/.founders-kit/config.json`, and the l
 ## Templates and rendered files
 
 - A file with `.template.` in its name is the source. Edit that one.
-- The same name without `.template` is made by the renderer: `relay/relay.config.json`, `relay/prompts/reply-handler.md`, `hq/scripts/autopilot-step0.md`, and in the outreach folder `.kit/autopilot-SKILL.md` (HQ's step, then `autopilot.template.md`), `.kit/new-people.md`, `.kit/after-call.md`, `.kit/no-recording.md`, `.kit/feed.md` and `.kit/find-people.md`. Never edit these.
+- The same name without `.template` is made by the renderer: `relay/relay.config.json`, `relay/prompts/reply-handler.md`, `hq/scripts/autopilot-step0.md`, and in the outreach folder `.kit/autopilot-SKILL.md` (HQ's step, then `autopilot.template.md`), `.kit/new-people.md`, `.kit/after-call.md`, `.kit/no-recording.md`, `.kit/written-answers.md`, `.kit/feed.md` and `.kit/find-people.md`. Never edit these.
 - Everything under `outreach/templates/` is copied once, when it is missing in the outreach folder. After that the file is the founder's, and a new version of the kit doesn't change it.
 - After a change to a template or a setting: `node scripts/render.mjs` (with `--check` it only checks). Then the scheduled task needs the new text: `/setup-kit`, part "Refresh".
-- `hq/scripts/autopilot-step0.template.md` must keep its first and last line, the two `hq-controls` marks. The texts point at each other by name: the headings AFTER EACH CALL, CALENDAR CHECK, NO RECORDING and BOOKING in `autopilot.template.md`, THE CLICK in `after-call`, THE MARK and NO RECORDING AND NO WITNESS in `no-recording`, THE GATE in `new-people`, WHAT A YES ALLOWS and CATCH UP in `feed`. Change both sides or neither.
-- Keep the main text short (at most 33,500 characters with HQ): a detail that only some runs need belongs in one of the other files.
+- `hq/scripts/autopilot-step0.template.md` must keep its first and last line, the two `hq-controls` marks. The texts point at each other by name: the headings AFTER EACH CALL, CALENDAR CHECK, NO RECORDING and BOOKING in `autopilot.template.md`, THE CLICK in `after-call`, THE MARK and NO RECORDING AND NO WITNESS in `no-recording`, THE GATE in `new-people`, the part numbers of `written-answers`, WHAT A YES ALLOWS and CATCH UP in `feed`. Change both sides or neither.
+- Keep the main text short (at most 33,500 characters with HQ and the example's switches): a detail that only some runs need belongs in one of the other files.
 
 ## Updating the kit
 

@@ -87,6 +87,7 @@ export const WORST: KitConfig = {
     interviewsNeeded: 100,
     dueDate: EXAMPLE.programme.dueDate,
     confirmationEmail: 'interview.confirmation.forms@a-very-long-programme-name.example.org',
+    writtenAnswers: true,
   },
   outreachFolder: `~/Documents/University/${WORD}/My founder project with a long title/stage-02-customer-discovery-second-attempt`,
   neverRead: [`~/Documents/University/${WORD}/My founder project with a long title/programme`, '~/Documents/Private'],

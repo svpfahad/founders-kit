@@ -48,6 +48,11 @@ export interface InterviewSlot {
    * founder: HQ does not ask for that interview's portal form.
    */
   recordingBarred: boolean;
+  /**
+   * True when the person answered the questions in writing (`format` starts with "written"). There was
+   * no call and none is coming, so the interview is held as soon as its row is there.
+   */
+  written: boolean;
   /** The row's address cell as written, or "". */
   email: string;
   /** True when the row says that the confirmation form went to the person ("sent 5 Jan …", "signed …"). */
@@ -60,6 +65,8 @@ export interface Interviews {
 }
 
 const COLUMNS = ['no', 'customer_name_or_code', 'interview_date', 'submitted_in_portal'] as const;
+
+const WRITTEN = /^\s*written\b/i;
 
 /** What the autopilot writes after such a call. It takes the words out again when the founder's note says that the person agreed. */
 const RECORDING_BARRED = /\bdeclined recording during the call\b|\brecording not used\b/i;
@@ -255,10 +262,11 @@ export function parseInterviews(text: string, now: Date): Interviews {
       const portal = row.submitted_in_portal ?? '';
       const marked = witnessOf(row);
       const witness = marked === 'named';
+      const written = WRITTEN.test(row.format ?? '');
       let state: SlotState = 'empty';
       // Only an answer that starts with "yes" counts: "filled in … NOT submitted" does not.
       if (/^\s*yes\b/i.test(portal)) state = 'submitted';
-      else if (name !== '' && date !== '' && date < today) state = witness ? 'witnessed' : 'held';
+      else if (name !== '' && date !== '' && (date < today || (written && date === today))) state = witness ? 'witnessed' : 'held';
       else if (name !== '' && date !== '') state = 'booked';
       return {
         no: row.no as string,
@@ -274,6 +282,7 @@ export function parseInterviews(text: string, now: Date): Interviews {
         witnessUnsure: marked === 'unsure',
         saidNo: saysNo(row.notes ?? ''),
         recordingBarred: RECORDING_BARRED.test(row.notes ?? '') && !countsWithoutRecording(row.notes ?? ''),
+        written,
         email: (row.official_email ?? '').trim(),
         formSent: SAYS_FORM_SENT.test(row.confirmation_emailed ?? '') || SAYS_FORM_SENT.test(row.confirmation_form_signed ?? ''),
       };

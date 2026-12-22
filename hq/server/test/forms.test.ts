@@ -24,6 +24,7 @@ interface Row {
   time?: string;
   /** The day the bookings have it, when that is not the tracker's. */
   bookedFor?: string;
+  format?: string;
   email?: string;
   notes?: string;
   audio?: string;
@@ -36,7 +37,7 @@ function forms(rows: Row[], change: Partial<Omit<FormsInput, 'slots' | 'bookings
   const now = change.now ?? NOW;
   const quote = (cell = '') => (/[",]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell);
   const { slots } = parseInterviews(
-    [HEAD, ...rows.map((r) => [r.no, r.name, 'Org', '', '', '', r.date, '', '', r.email, '', r.audio, r.signed, r.emailed, r.portal, r.notes].map(quote).join(','))].join('\n'),
+    [HEAD, ...rows.map((r) => [r.no, r.name, 'Org', '', '', '', r.date, r.format, '', r.email, '', r.audio, r.signed, r.emailed, r.portal, r.notes].map(quote).join(','))].join('\n'),
     now,
   );
   const booked = rows.filter((r) => r.time).map((r) => [r.name, 'Org', 'A', r.bookedFor ?? r.date, r.time, '', '', r.email, '', ''].map(quote).join(','));
@@ -98,6 +99,23 @@ describe('which interviews have a form to send', () => {
     assert.deepEqual(row('booked via email; agreed to recording, says Noor 2026-12-16'), ['04 ready']);
     assert.deepEqual(row('they declined recording during the call; not recorded, no witness, asked 2026-12-15; 2026-12-16: the programme accepts it with a signed form'), ['04 ready']);
     assert.deepEqual(row('recording not used, waiting for Noor; 2026-12-16: the programme accepts it with a signed form'), ['04 ready']);
+  });
+
+  it('an interview in writing: at once, never "Send the form", because the autopilot does not submit it', () => {
+    const written = { no: '04', name: 'Ms. Ines Duarte', date: TODAY, format: 'written (email)', audio: 'none needed: answered in writing', notes: 'answered in writing 2026-12-21, no call because she travels until January' };
+    const draft = 'draft (portal slot 04; filled 2026-12-21 09:00)';
+    for (const autopilotSubmits of [true, false]) {
+      for (const date of [TODAY, YESTERDAY]) {
+        const [form] = forms([{ ...written, date }], { autopilotSubmits });
+        assert.deepEqual([form?.state, form?.step, form?.start, form?.line], ['ready', 'prepare', null, 'Answered in writing, without a call.']);
+      }
+      assert.deepEqual(states(forms([{ ...written, portal: draft }], { autopilotSubmits })), ['04 yours']);
+      const submitted = { ...written, portal: 'yes (portal slot 04; submitted by the founder, seen 2026-12-21 10:00)' };
+      assert.deepEqual(states(forms([submitted], { autopilotSubmits })), [], 'submitted: a form that confirms a call is not offered');
+      assert.deepEqual(states(forms([{ ...submitted, signed: 'not needed: answered in writing' }], { autopilotSubmits })), []);
+      assert.deepEqual(states(forms([{ ...submitted, emailed: 'sent 2026-12-21 (Gmail to ines@example.com)' }], { autopilotSubmits })), ['04 sent'], 'a programme that wants the form: it says so once it went out');
+    }
+    assert.deepEqual(states(forms([{ ...written, format: 'Google Meet' }])), [], 'a call without a booking waits for the next day');
   });
 
   it('neither of two rows with the same number: a click could not say which', () => {
