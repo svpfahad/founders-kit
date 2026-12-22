@@ -93,7 +93,7 @@ The Run log, newest line last, each with the time the run STARTED:
 
 Claude in Chrome only (mcp__claude-in-chrome__* tools; load the anthropic-skills:chrome-browser skill first if you have it), never the app's built-in browser. Work only in your own new tab and close it at the end. Chrome isn't connected: no browser work, and TELL {{founder.firstName}}.
 - LinkedIn: only when signed in as {{founder.fullName}}.
-- Gmail: only the account {{email.gmail}}. Open only threads with people from the lists, and bounce notices (mailer-daemon, postmaster) for emails from the queue. Never open other mail; don't archive, delete, label or mark anything.
+- Gmail: only the account {{email.gmail}}. Open only threads with people from the lists, and bounce notices (mailer-daemon, postmaster) for emails from the queue. Never open other mail; don't archive, delete, label or mark anything. Gmail can show several people's emails as one thread: read and answer only this person's.
 {{#if email.sendFromUniversity}}
 - Outlook: https://outlook.cloud.microsoft/mail/, only the account {{email.university}}, same rules.
 {{/if}}

@@ -9,6 +9,7 @@ import { addEvent, eventId, WAKE_KINDS, type RelayEvent } from '../events.ts';
 import { hasSubjectMarker, isFounder, loadProspects, normalise } from '../prospects.ts';
 import { pauses, untilOnline } from '../network.ts';
 import { IMAP_HOST, isoDate, loadSentIndex, loginError, newClient, refreshSentIndex, withImap, type SentIndex } from './imap.ts';
+import { ownPartOf } from './thread.ts';
 
 interface WatchState {
   uidValidity: string;
@@ -114,6 +115,21 @@ export interface WatchOptions {
   log?: (line: string) => void;
 }
 
+/** Tests replace this one; without that they reach no network. */
+export const seams = { ownPartOf: process.env.RELAY_FAKE_SMTP ? async (): ReturnType<typeof ownPartOf> => null : ownPartOf };
+
+/**
+ * Gmail can keep mails to several people in one thread (conversation.ts). To be in there says nothing about a sender: an
+ * email from this account has to stand in their own conversation. When Gmail does not say, one to their address counts.
+ */
+async function inOwnThread(event: RelayEvent, index: SentIndex): Promise<boolean> {
+  try {
+    return (await seams.ownPartOf(event.threadId as string, event))?.some((m) => m.sent) ?? true;
+  } catch {
+    return Boolean(index.sentTo[event.from]);
+  }
+}
+
 let lastIndexRefresh = 0;
 
 /**
@@ -160,6 +176,7 @@ export async function processNew(client: ImapFlow, opts: WatchOptions): Promise<
     const facts = factsOf(m, index, prospects);
     const verdict = classify(facts);
     const event = toEvent(m, facts, verdict, false);
+    if (event?.kind === 'reply' && event.inThread) event.inThread = await inOwnThread(event, index);
     if (event && addEvent(event)) {
       health.lastEventAt = event.at;
       opts.log?.(`event ${event.id} ${event.kind}`); // never who: the log is a plain file that stays

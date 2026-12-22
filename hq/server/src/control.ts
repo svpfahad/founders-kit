@@ -770,10 +770,11 @@ export function pauseAutopilot(mode: PauseMode, now = new Date()): void {
   if (!installed && !exists(PATHS.controlFile) && getValue('control', null) === null) throw new SourceError(NOT_INSTALLED);
   const stored = current(now);
   const until = mode === 'hour' ? new Date(now.getTime() + 3600_000) : mode === 'morning' ? nextMorning(now) : null;
-  // A pause without an end lasts until the founder resumes, and so does a stop from outside HQ. A pause
-  // with an end never shortens either: the click may come from a window that has not caught up yet.
-  const open = stored.paused !== null && (stored.paused.until === null || stored.paused.by !== undefined);
-  if (!until || !open) stored.paused = { until: until ? toIso(until) : null, askedAt: toIso(now) };
+  // Only Resume makes a pause shorter: this click may come from a window that has not caught up yet. A pause without
+  // an end and a stop from outside HQ hold until then, and of two pauses with an end the later one counts.
+  const before = stored.paused;
+  const holds = before !== null && (before.until === null || before.by !== undefined || (until !== null && new Date(before.until).getTime() > until.getTime()));
+  if (!until || !holds) stored.paused = { until: until ? toIso(until) : null, askedAt: toIso(now) };
   stored.ended = null;
   try {
     store(stored, now);

@@ -1,10 +1,12 @@
 // Reads one Gmail thread as short text, and works out how to answer it.
+import type { ImapFlow } from 'imapflow';
 import mailparser from 'mailparser';
 import { config, isOwnAddress, isProtected, riyadhStamp } from '../config.ts';
 import { canon } from '../donotcontact.ts';
 import { RelayError } from '../errors.ts';
 import { isFounder, normalise } from '../prospects.ts';
 import { QUOTE_START } from '../quoted.ts';
+import { conversationOf, conversations, LIGHT, toLight, type Light, type Who } from './conversation.ts';
 import { addresses, findFolders, isoDate, withImap } from './imap.ts';
 
 const { simpleParser } = mailparser;
@@ -42,6 +44,8 @@ export interface ThreadMessage {
   earlierTo?: string[];
   /** The thread has more messages than these: who was named first in it cannot be told. */
   truncated?: boolean;
+  /** Gmail keeps the emails of several people in this thread. The messages read are one person's own. */
+  pile?: boolean;
 }
 
 /** Stands above what a person typed below, or between, the lines of the mail they quote. */
@@ -138,15 +142,60 @@ export function shownNames(envelope: { from?: Shown[]; to?: Shown[]; cc?: Shown[
   return names;
 }
 
-export async function readThread(threadId: string, max = 8): Promise<ThreadMessage[]> {
+/**
+ * The mails of a thread, and those of the founder that they answer and that lie in another one. Gmail begins a new
+ * thread after 100 mails: an answer in there names a mail in the old one, and would count as an answer to whatever else
+ * of the founder's is in the new one. They are added only where they show that the thread is a pile, or where it holds
+ * no mail of the founder at all.
+ */
+async function withAnswered(client: ImapFlow, light: Light[]): Promise<Light[]> {
+  const here = new Set(light.map((m) => m.messageId));
+  // The ids are the senders' own text: only what an id is made of goes into the search.
+  const absent = [...new Set(light.flatMap((m) => m.names))].filter((id) => !here.has(id) && /^<[\w.+=@$%!#&'*/?^`|~[\]-]{3,250}>$/.test(id)).slice(0, 100);
+  const found: number[] = [];
+  for (let i = 0; i < absent.length; i += 20) {
+    const uids = await client.search({ gmraw: absent.slice(i, i + 20).map((id) => `rfc822msgid:${id.slice(1, -1)}`).join(' OR ') }, { uid: true });
+    if (!Array.isArray(uids)) return light; // refused: the thread is read as it lies there
+    found.push(...uids);
+  }
+  if (found.length === 0) return light;
+  const own = (await client.fetchAll(found.slice(0, 200).join(','), LIGHT, { uid: true })).map(toLight).filter((m) => m.own && !m.draft && absent.includes(m.messageId ?? '') && !light.some((x) => x.uid === m.uid));
+  const all = [...light, ...own];
+  return conversations(all).length > 1 || !light.some((m) => m.own) ? all : light;
+}
+
+/** Which mails of this thread are this person's conversation, without their text. Null when the thread is one conversation. */
+export async function ownPartOf(threadId: string, who: Who): Promise<Light[] | null> {
+  return withImap(async (client) => {
+    const lock = await client.getMailboxLock((await findFolders(client)).all, { readOnly: true });
+    try {
+      const found = await client.search({ threadId }, { uid: true });
+      if (!Array.isArray(found)) throw new RelayError('gmail_unreachable', 'Gmail did not answer a search.');
+      return found.length > 1 ? conversationOf(await withAnswered(client, (await client.fetchAll(found.join(','), LIGHT, { uid: true })).map(toLight)), who) : null;
+    } finally {
+      lock.release();
+    }
+  });
+}
+
+/**
+ * The last messages of a Gmail thread. With `who` (an event will do) only the ones of that person's conversation, when
+ * Gmail keeps mails to several people in one thread. Without it such a thread is not shown at all, never as a mix.
+ */
+export async function readThread(threadId: string, max = 8, who?: Who): Promise<ThreadMessage[]> {
   if (!/^\d{5,25}$/.test(threadId)) throw new RelayError('bad_thread', 'A thread id is a number, as events_pending shows it.');
   return withImap(async (client) => {
     const folders = await findFolders(client);
     const lock = await client.getMailboxLock(folders.all, { readOnly: true });
     try {
       const found = await client.search({ threadId }, { uid: true });
-      const uids = Array.isArray(found) ? found : [];
+      let uids = Array.isArray(found) ? found : [];
       if (uids.length === 0) throw new RelayError('no_thread', `Gmail has no thread ${threadId}.`);
+      const light = await withAnswered(client, (await client.fetchAll(uids.join(','), LIGHT, { uid: true })).map(toLight));
+      const pile = conversations(light).length > 1;
+      if (pile && !who) throw new RelayError('many_conversations', `Gmail keeps the emails of several people in thread ${threadId}, because they have the same sender and subject. Read one person's emails by the id of their event.`);
+      uids = (pile ? (conversationOf(light, who as Who) ?? []).filter((m) => !m.draft) : light).map((m) => m.uid).sort((a, b) => a - b);
+      if (uids.length === 0) throw new RelayError('no_thread', 'That email is no longer in its Gmail thread, and nothing else there is from this person or to them.');
       const fetched = await client.fetchAll(uids.slice(-max * 2).join(','), { uid: true, envelope: true, internalDate: true, flags: true, source: { maxLength: 300_000 } }, { uid: true });
       const out: ThreadMessage[] = [];
       for (const m of fetched) {
@@ -170,6 +219,7 @@ export async function readThread(threadId: string, max = 8): Promise<ThreadMessa
           to: addresses(m.envelope?.to),
           cc: addresses(m.envelope?.cc),
           names,
+          ...(pile ? { pile } : {}),
           // The mail server's own arrival time, not the sender's clock: order and "who answered last" depend on it.
           date: isoDate(m.internalDate) ?? isoDate(parsed.date),
           subject: parsed.subject ?? m.envelope?.subject ?? '',

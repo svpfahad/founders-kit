@@ -109,6 +109,20 @@ describe('a stop that HQ did not write', () => {
     assert.equal(line(), HELD);
   });
 
+  it('of two pauses with an end the later one holds, in either order, and Resume still ends it', () => {
+    pauseAutopilot('morning', NOW);
+    const morning = must(must(read(at(1)).paused).until);
+    pauseAutopilot('hour', at(2));
+    assert.equal(must(read(at(3)).paused).until, morning, 'an old window does not shorten it');
+    resumeAutopilot(at(4));
+    assert.equal(read(at(5)).paused, null);
+    pauseAutopilot('hour', at(6));
+    const hour = must(must(read(at(7)).paused).until);
+    assert.ok(new Date(hour).getTime() < new Date(morning).getTime());
+    pauseAutopilot('morning', at(8));
+    assert.equal(must(read(at(9)).paused).until, morning, 'the longer one replaces the shorter one');
+  });
+
   it('counts for one channel too, also when only its line is gone', () => {
     fs.writeFileSync(CONTROL_FILE, controlText().replace('- Email: ON', '- Email: OFF'));
     addNote('Something else', at(1));

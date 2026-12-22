@@ -206,6 +206,7 @@ To leave a person alone, write `DO NOT CONTACT` in any cell of their row, in any
 - One person per email, never one of your own addresses, no leftover placeholder such as `[first name]`, no offer of a phone or WhatsApp call.
 - A daily email limit, counted from Gmail's Sent folder, so what you send by hand counts too.
 - It does not answer a thread your side already answered, and at most 3 times per thread in 24 hours.
+- Gmail can put emails with several people into one thread. Relay reads and answers only the emails of the person who wrote.
 - A reply that looks unusual (an unknown thread, many addresses, a mailing list) is kept as a draft for you.
 - When Claude cannot work (usage limit, sign-in, no internet), replies wait, Relay tries again every 30 minutes, and you get one note.
 - When the connection breaks while an email is leaving and Relay cannot find it in Sent, it says so: look in Sent before you send anything again.

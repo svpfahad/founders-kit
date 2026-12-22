@@ -10,6 +10,7 @@ import { RelayError, describe } from './errors.ts';
 import { findEvent, pendingForWake, readEvents, setEventState, type RelayEvent } from './events.ts';
 import { loadSentIndex, sentInLast24h } from './gmail/imap.ts';
 import { AGENT_NOTE, deliver, freshIndex, type SendResult } from './gmail/send.ts';
+import { sameFirm } from './gmail/conversation.ts';
 import { lastIncoming, oneLine, participants, planReply, readThread, renderThread, writtenSince, namesOf, type ReplyPlan, type ThreadMessage } from './gmail/thread.ts';
 import { readHealth } from './gmail/watch.ts';
 import { DAY_LIMIT, askWatcher, gates, inProgress, listOnMessage, newerFrom, onTheWay, owedCalls, peopleOn, sayNewer, sentLast24h as kfupmSentLast24h } from './outlook/post.ts';
@@ -444,7 +445,7 @@ export async function setAsideCopies(): Promise<number> {
   for (const k of pendingForWake().filter((e) => e.channel === 'kfupm')) {
     for (const g of gmail.filter((e) => canon(e.from) === canon(k.from) && sameMinute(k, e)).slice(-3)) {
       try {
-        const message = (await seams.readThread(g.threadId as string)).find((m) => m.messageId === g.messageId);
+        const message = (await seams.readThread(g.threadId as string, undefined, g)).find((m) => m.messageId === g.messageId);
         if (!message || !sameText(loadSnapshot(k.id), message.text)) continue;
       } catch (e) {
         if (describe(e).code.startsWith('gmail_')) return n; // Gmail does not answer now: the next run compares
@@ -501,7 +502,7 @@ export async function threadText(ref: string): Promise<string> {
       return text + lookedInOutlook(await seams.rehearse(event, false));
     }
     if (!event.threadId) throw new RelayError('no_thread', 'This event has no thread.');
-    const messages = await seams.readThread(event.threadId);
+    const messages = await seams.readThread(event.threadId, undefined, event);
     founderTo.set(ref, sentByFounderTo(messages));
     const last = lastIncoming(messages);
     shownLast.set(ref, last?.messageId ?? '');
@@ -529,10 +530,13 @@ function earlierFrom(event: RelayEvent): OutlookSnapshot[] {
   return out;
 }
 
-/** How many answers Relay wrote in the last 24 hours to this address or in this thread. */
-function recentReplies(address: string, threadId: string): number {
+/**
+ * How many answers Relay wrote in the last 24 hours to this address or in this thread. Without a thread (null, when
+ * Gmail keeps several people in it) only the ones to this address: the others went to somebody else.
+ */
+function recentReplies(address: string, threadId: string | null): number {
   const cutoff = Date.now() - 24 * 3600_000;
-  return sentLines().filter((l) => l.kind === 'reply' && !l.failed && (l.to === address || l.thread === threadId) && !(Date.parse(l.at) <= cutoff)).length;
+  return sentLines().filter((l) => l.kind === 'reply' && !l.failed && (l.to === address || (threadId !== null && l.thread === threadId)) && !(Date.parse(l.at) <= cutoff)).length;
 }
 
 /** The newest answer that left the KFUPM mailbox for this person after this moment, or null. */
@@ -658,7 +662,7 @@ async function answerEvent(eventId: string, text: string, opts: { force?: boolea
       takePerson(event.from);
       return await replyKfupm(event, text, force, () => [lock, person].forEach(touchLock));
     }
-    const messages = await seams.readThread(threadId);
+    const messages = await seams.readThread(threadId, undefined, event);
     founderTo.set(eventId, sentByFounderTo(messages));
     const plan = planReply(messages, { force });
     if (!plan.message.text.trim() && !force) {
@@ -701,7 +705,7 @@ async function answerEvent(eventId: string, text: string, opts: { force?: boolea
     }
 
     // Two mail robots answering each other would loop: at most 3 answers per address or thread in 24 hours.
-    if (recentReplies(plan.to, threadId) >= 3) {
+    if (recentReplies(plan.to, threadToCount(messages, threadId)) >= 3) {
       noteForFounder(`Relay already wrote 3 answers to ${plan.to} in 24 hours and stopped. Check that thread yourself.`, eventId);
       setEventState(eventId, 'skipped', 'too many answers in this thread in 24 hours');
       throw new RelayError('reply_loop', `${plan.to} already got 3 answers in the last 24 hours. Nothing sent; the founder was told.`);
@@ -709,11 +713,13 @@ async function answerEvent(eventId: string, text: string, opts: { force?: boolea
 
     // The sender, and the address the answer goes to where that is another one (Reply-To).
     const stranger = unknownSender(messages, plan.message.fromAddress, plan.message.fromName) ?? unknownSender(messages, plan.to, plan.message.fromName);
+    const elsewhere = fromSomebodyElse(event, plan.message);
     // Answers that could reach people the founder never wrote to are written but held.
     let held: string | null = null;
     if (other) held = `${other.who} is on that thread and is marked "do not contact"; the draft leaves them out and is yours to send or drop`;
     else if (never) held = `${never} is on their message and is an address Relay never writes to; the draft leaves them out and is yours to send or drop`;
     else if (heldByStop([plan.to, plan.message.fromAddress, ...cc])) held = heldByStop([plan.to, plan.message.fromAddress, ...cc]);
+    else if (!force && elsewhere) held = elsewhere;
     else if (inWake() && plan.aside) held = ASIDE;
     else if (inWake() && hidesLines(messages, plan.message)) held = HIDDEN;
     else if (plan.message.list) held = 'their message came through a mailing list, and nobody can see who is on it';
@@ -863,6 +869,21 @@ export function closeNote(ref: string): { ok: true; addresses: string[] } {
   const addresses = closeStops(ref.trim());
   if (addresses.length === 0) throw new RelayError('not_there', `No open note holds "${ref}". See: ./relay notes`);
   return { ok: true, addresses };
+}
+
+/** The thread whose answers count together, or null when Gmail keeps several people in it. */
+const threadToCount = (messages: ThreadMessage[], threadId: string): string | null => (messages.some((m) => m.pile) ? null : threadId);
+
+/**
+ * Does nothing connect whoever wrote the newest message with the person of this event? Then the text was written for
+ * somebody else than it would reach. Gmail can put several people into one thread. They are taken apart by the ids their
+ * mails name (gmail/conversation.ts), and some mail programs name none: this is the second look, at the addresses alone.
+ */
+function fromSomebodyElse(event: RelayEvent, message: ThreadMessage): string | null {
+  const theirs = canon(event.from);
+  if ((event.messageId !== null && message.messageId === event.messageId) || canon(message.fromAddress) === theirs || sameFirm(message.fromAddress, event.from)) return null;
+  if ([...message.to, ...message.cc, message.replyTo ?? ''].some((a) => canon(a) === theirs)) return null;
+  return `the newest message in that thread is from ${message.fromAddress}, and nothing connects them with ${event.from}, whose email this is about`;
 }
 
 /**
@@ -1038,7 +1059,7 @@ export async function markDoNotContact(eventId: string, wholeOrganisation: boole
     let to = founderTo.get(eventId);
     if (!to && event.channel === 'gmail' && event.threadId) {
       try {
-        to = sentByFounderTo(await seams.readThread(event.threadId));
+        to = sentByFounderTo(await seams.readThread(event.threadId, undefined, event));
       } catch {
         // the thread cannot be read now: the note says who is still open
       }
@@ -1363,7 +1384,7 @@ async function confirmable(event: RelayEvent, guest: string, changes: boolean): 
   const no = (why: string): never => needsFounder(event.id, `${guest} wrote about a call. Relay changed nothing on the calendar, because ${why}. Agree it yourself.`);
   let messages: ThreadMessage[];
   try {
-    messages = await seams.readThread(event.threadId as string);
+    messages = await seams.readThread(event.threadId as string, undefined, event);
   } catch (e) {
     return no(`their thread could not be read (${describe(e).message})`);
   }
@@ -1378,6 +1399,8 @@ async function confirmable(event: RelayEvent, guest: string, changes: boolean): 
   refuseNewer(event, plan);
   refuseDataRequest(event.id, [plan.to, plan.message.fromAddress], theirWords(messages, plan.message));
   if (!changes) noCall(event.id, guest, theirWords(messages, plan.message));
+  const elsewhere = fromSomebodyElse(event, plan.message);
+  if (elsewhere) no(elsewhere);
   if (plan.aside) no(ASIDE);
   if (hidesLines(messages, plan.message)) no(HIDDEN);
   if (plan.message.list) no('their message came through a mailing list');
@@ -1392,7 +1415,7 @@ async function confirmable(event: RelayEvent, guest: string, changes: boolean): 
   const many = plan.cc.find((a) => manyInThread(messages, a));
   if (many) no(`${many} is on that thread and sounds like a mailing list`);
   if (plan.cc.length > MAX_CC) no(`their message has ${plan.cc.length} other addresses on it`);
-  if (recentReplies(plan.to, event.threadId as string) >= 3) no('Relay already wrote 3 answers there in 24 hours');
+  if (recentReplies(plan.to, threadToCount(messages, event.threadId as string)) >= 3) no('Relay already wrote 3 answers there in 24 hours');
   const came = [plan.message.date, plan.message.messageId === event.messageId ? event.receivedAt : null].filter((t): t is string => t !== null && Number.isFinite(Date.parse(t))).sort((a, b) => Date.parse(a) - Date.parse(b));
   if (answeredFromKfupm(plan.to, came[0] ?? null)) no('an answer to them already left the KFUPM mailbox after their message');
 }
