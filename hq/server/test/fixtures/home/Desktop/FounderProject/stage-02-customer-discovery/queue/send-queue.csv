@@ -1,0 +1,31 @@
+qno,organisation,person,email,segment,subject,body,source_file
+101,Hartmann Farms AG,Dr. Anna Hartmann,a.hartmann@example.com,A,Short interview about farm water,"Dear Dr. Hartmann,
+
+I am a student at a university and I am studying how farms get their water.
+Could we talk for 20 minutes?
+
+Kind regards,
+Sara (made up)",queue/list-a.csv
+102,Osei Farms,Mr. Kofi Osei,b.osei@example.org,B,Short interview about farm water,"Dear Mr. Osei,
+
+Could we talk for 20 minutes about how you treat your water?
+
+Kind regards",queue/list-a.csv
+103,Lindqvist Pumps,Ms. Freja Lindqvist,c.lindqvist@example.com,C,Short interview about farm water,"Dear Ms. Lindqvist,
+
+Short call, 20 minutes.",queue/list-a.csv
+104,Ferreira Wells,Dr. Diogo Ferreira,d.ferreira@example.org,D,Short interview about farm water,"Dear Dr. Ferreira,
+
+Short call, 20 minutes.",queue/list-b.csv
+105,Yamamoto Orchards,Prof. Sora Yamamoto,e.yamamoto@example.com,A,Short interview about farm water,"Dear Prof. Yamamoto,
+
+Short call, 20 minutes.",queue/list-b.csv
+106,Zulu Filtration,Mr. Sipho Zulu,f.zulu@example.org,B,Short interview about farm water,"Dear Mr. Zulu,
+
+You said ""no rush"", so here is a gentle reminder, with a comma.",queue/list-b.csv
+107,Andersen Group,Ms. Maja Andersen,g.andersen@example.com,C,Short interview about farm water,"Dear Ms. Andersen,
+
+Short call, 20 minutes.",queue/list-b.csv
+108,Bianchi Farms,Dr. Luca Bianchi,h.bianchi@example.org,D,Short interview about farm water,"Dear Dr. Bianchi,
+
+Short call, 20 minutes.",queue/list-b.csv

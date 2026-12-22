@@ -1,0 +1,82 @@
+/*
+ * HQ tokens: a day sheet. Ink on paper, one red pencil.
+ *
+ * The page follows the Mac (prefers-color-scheme). html[data-theme="light" | "dark"]
+ * overrides it when Settings.appearance is not "auto". Every colour is written once
+ * with light-dark(), which resolves against the used color-scheme.
+ *
+ * Contrast (measured): ink-3 4.6:1 on sunken and 5.0:1 on paper in light, 4.5:1 on
+ * surface in dark; red, good and warn reach 4.5:1 on paper and surface in both themes.
+ * --line-control reaches 3:1 for the outline of inputs, checkboxes and switches.
+ * ink-3 in light is #6E685F, dark enough to pass on sunken.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Colour roles */
+  --paper: light-dark(#f6f4ef, #161514);
+  --surface: light-dark(#ffffff, #1f1e1c);
+  --sunken: light-dark(#eeebe4, #100f0e);
+  --ink: light-dark(#1a1917, #edeae3);
+  --ink-2: light-dark(#5c5850, #a9a49b);
+  --ink-3: light-dark(#6e685f, #8a857c);
+  --line: light-dark(rgb(26 25 23 / 0.1), rgb(237 234 227 / 0.1));
+  --line-strong: light-dark(rgb(26 25 23 / 0.18), rgb(237 234 227 / 0.18));
+  --line-control: light-dark(rgb(26 25 23 / 0.5), rgb(237 234 227 / 0.4));
+  --hover: light-dark(rgb(26 25 23 / 0.04), rgb(237 234 227 / 0.05));
+  --press: light-dark(rgb(26 25 23 / 0.07), rgb(237 234 227 / 0.08));
+  --red: light-dark(#c23b22, #f0745c);
+  --good: light-dark(#2c7a4b, #63c08d);
+  --warn: light-dark(#8f5f00, #e0b040);
+  /* Interview bar: booked is a light tint of ink, held is warn. */
+  --tint: light-dark(rgb(26 25 23 / 0.22), rgb(237 234 227 / 0.26));
+  /* Shadows only on floating layers (command bar, sheet, popover, toast). */
+  --shadow-near: light-dark(rgb(26 25 23 / 0.06), rgb(0 0 0 / 0.3));
+  --shadow-far: light-dark(rgb(26 25 23 / 0.14), rgb(0 0 0 / 0.5));
+  --shadow-float: 0 1px 2px var(--shadow-near), 0 12px 32px var(--shadow-far);
+  --scrim: light-dark(rgb(26 25 23 / 0.28), rgb(0 0 0 / 0.5));
+
+  /* Type */
+  --font-text: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --font-display: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --fs-caption: 0.6875rem; /* 11 */
+  --fs-small: 0.78125rem; /* 12.5 */
+  --fs-body: 0.875rem; /* 14 */
+  --fs-row: 0.9375rem; /* 15 */
+  --fs-section: 1.0625rem; /* 17 */
+  --fs-name: 1.4375rem; /* 23 */
+  --fs-title: 1.875rem; /* 30 */
+  --fs-time: 2.75rem; /* 44 */
+
+  /* Space: 4 / 8 / 12 / 16 / 24 / 32 / 48 */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* Shape */
+  --r-control: 6px;
+  --r-surface: 10px;
+  --row-min: 44px;
+  --time-col: 64px;
+  --sidebar: 232px;
+  --content-max: 1184px;
+  --side-col: 320px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --t-fast: 120ms;
+  --t-base: 180ms;
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+}

@@ -1,0 +1,12 @@
+{
+  "sessionId": "local_11111111-aaaa-4bbb-8ccc-000000000001",
+  "cliSessionId": "21111111-aaaa-4bbb-8ccc-000000000001",
+  "title": "Plan the interview schedule",
+  "cwd": "/usr",
+  "model": "claude-opus-5",
+  "effort": "high",
+  "permissionMode": "default",
+  "createdAt": 1797000000000,
+  "lastActivityAt": 1797836000000,
+  "isArchived": false
+}

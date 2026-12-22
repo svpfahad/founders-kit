@@ -1,0 +1,870 @@
+/* Elements, controls, the shell and the rows every screen shares. Values come from tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  overflow-wrap: break-word;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 0.18em;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {
+  cursor: default;
+}
+kbd {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--red) 22%, transparent);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Type                                                                */
+/* ------------------------------------------------------------------ */
+
+.h1 {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.h2 {
+  font-size: var(--fs-section);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons                                                             */
+/* ------------------------------------------------------------------ */
+
+/* Quiet by default: a hairline outline. One primary (ink on paper reversed) per region. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.btn:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--line-control);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+.btn svg {
+  flex: none;
+  color: var(--ink-2);
+}
+.btn-sm {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: var(--fs-small);
+}
+.btn-primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--ink) 86%, var(--paper));
+  border-color: transparent;
+}
+.btn-primary svg {
+  color: currentColor;
+}
+/* Text only, for second actions inside rows. */
+.btn-quiet {
+  border-color: transparent;
+  color: var(--ink-2);
+}
+.btn-quiet:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: transparent;
+}
+
+/* A word that acts: "Done", "Mark all read", "Retry". */
+.text-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--s2);
+  margin: 0 calc(var(--s2) * -1);
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+.text-btn:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--hover);
+}
+.text-btn:disabled {
+  opacity: 0.45;
+}
+
+.show-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: var(--s2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.show-all:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--ink-3);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* Counts: quiet number, or a small red pill when it needs the founder. */
+.count {
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--red);
+  color: var(--paper);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--ink-2);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tag.is-warn {
+  color: var(--warn);
+  border-color: color-mix(in oklab, var(--warn) 45%, transparent);
+}
+
+.state-dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.state-dot.is-on {
+  background: var(--good);
+}
+.state-dot.is-red,
+.state-dot.is-late {
+  background: var(--red);
+}
+.state-dot.is-paused,
+.state-dot.is-off {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink-3);
+}
+
+/* ------------------------------------------------------------------ */
+/* Form controls                                                       */
+/* ------------------------------------------------------------------ */
+
+.input,
+.textarea,
+.select {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--ink-3);
+}
+/* A field being typed in gets a dark frame: around a field, the red one reads as a mistake. */
+.input:focus-visible,
+.textarea:focus-visible,
+.select:focus-visible {
+  border-color: var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 0;
+}
+.textarea {
+  display: block;
+  resize: vertical;
+}
+.select {
+  appearance: none;
+  padding-inline-end: 30px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 50%,
+    calc(100% - 10px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line-control);
+  border-radius: 10px;
+  background: transparent;
+  transition: background-color var(--t-base) var(--ease), border-color var(--t-base) var(--ease);
+}
+.switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink-2);
+  transition: transform var(--t-base) var(--ease), background-color var(--t-base) var(--ease);
+}
+.switch[aria-checked='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.switch[aria-checked='true'] .switch-knob {
+  transform: translateX(14px);
+  background: var(--paper);
+}
+.switch:disabled {
+  opacity: 0.45;
+}
+
+/* Segmented choice (Appearance). Real radio inputs underneath. */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+}
+.segmented label {
+  position: relative;
+}
+.segmented input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.segmented span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 var(--s3);
+  border-radius: 4px;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.segmented input:checked + span {
+  background: var(--ink);
+  color: var(--paper);
+}
+.segmented input:focus-visible + span {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Popover menu                                                        */
+/* ------------------------------------------------------------------ */
+
+.menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 200px;
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-surface);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  transform-origin: top right;
+  animation: pop var(--t-base) var(--ease);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  font-size: var(--fs-body);
+  text-align: start;
+  white-space: nowrap;
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Shell                                                               */
+/* ------------------------------------------------------------------ */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+
+.sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--s5) var(--s3) var(--s4);
+  border-inline-end: 1px solid var(--line);
+}
+.brand {
+  padding: 0 var(--s3);
+  margin-bottom: var(--s5);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.nav {
+  display: grid;
+  gap: 2px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 var(--s3);
+  border-radius: var(--r-control);
+  color: var(--ink-2);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.nav-item svg {
+  color: var(--ink-3);
+}
+.nav-item:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.nav-item.is-active {
+  background: var(--press);
+  color: var(--ink);
+}
+.nav-item.is-active svg {
+  color: var(--ink);
+}
+.nav-label {
+  flex: 1;
+}
+.side-foot {
+  display: grid;
+  gap: var(--s1);
+  margin-top: auto;
+  padding: var(--s4) var(--s3) 0;
+  border-top: 1px solid var(--line);
+}
+.side-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+.side-line.is-red {
+  color: var(--red);
+}
+.side-line.is-quiet {
+  color: var(--ink-3);
+  padding-inline-start: 15px;
+}
+.side-fix {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.main {
+  /* The containing block for .sr-only text, so it scrolls with the page instead of stretching the window. */
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  /* A long page and a short one keep the same width, so nothing shifts sideways between screens. */
+  scrollbar-gutter: stable;
+  scroll-padding-block: var(--s6);
+}
+.page {
+  max-width: calc(var(--content-max) + var(--side-col) + var(--s7) + 2 * var(--s7));
+  padding: var(--s6) var(--s7) var(--s7);
+  /* No entry animation: a page must be readable at once, also in a window that macOS has stopped animating. */
+}
+/* A page without the side column keeps its body to a readable width. */
+.page.is-narrow > :not(.page-head) {
+  max-width: var(--content-max);
+}
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s5);
+  /* The same width on every screen, so the search field never moves when the screen changes. */
+  max-width: calc(var(--content-max) + var(--side-col) + var(--s7));
+  margin-bottom: var(--s6);
+}
+.page-title {
+  min-width: 0;
+}
+.page-sub {
+  margin-top: var(--s1);
+  color: var(--ink-2);
+  font-size: var(--fs-body);
+}
+.page-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s4);
+  padding-top: 4px;
+}
+.command-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 260px;
+  min-height: 32px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: var(--fs-body);
+  text-align: start;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.command-field:hover {
+  border-color: var(--line-control);
+}
+.command-field-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Autopilot control in the header */
+.ap-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.ap-word {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ap-word.is-red,
+.ap-word.is-red .ap-note {
+  color: var(--red);
+}
+.ap-note {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sections and rows                                                   */
+/* ------------------------------------------------------------------ */
+
+.section + .section {
+  margin-top: var(--s7);
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 32px;
+  margin-bottom: var(--s2);
+}
+.section-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-inline-start: auto;
+}
+
+.rows > li {
+  border-top: 1px solid var(--line);
+}
+.rows > li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+/* The fixed time column of every row that carries a time. */
+.time-col {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--time-col);
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+  line-height: 1.35;
+}
+.time {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.time-day {
+  color: var(--ink-3);
+  font-size: var(--fs-caption);
+}
+.time-now {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.empty {
+  padding: var(--s3) 0;
+  color: var(--ink-3);
+}
+.quiet-line {
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+}
+.loading {
+  color: var(--ink-3);
+  padding: var(--s5) 0;
+}
+.stale-note {
+  margin-bottom: var(--s5);
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+  padding: var(--s4) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.load-error-title {
+  font-weight: 600;
+}
+.load-error-text {
+  color: var(--ink-2);
+}
+
+/* Text cut to a clamp until clicked (components/ui.tsx Expandable). */
+.expandable {
+  display: block;
+  min-width: 0;
+}
+button.expandable {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.expandable-inner {
+  display: block;
+}
+
+/* Disclosure for collapsed blocks (Rules, the autopilot's notes). */
+.disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 32px;
+  list-style: none;
+  cursor: pointer;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure > summary .chev {
+  color: var(--ink-3);
+  transition: transform var(--t-base) var(--ease);
+}
+.disclosure[open] > summary .chev {
+  transform: rotate(180deg);
+}
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body);
+}
+.table th,
+.table td {
+  padding: 10px var(--s3);
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+}
+.table th:first-child,
+.table td:first-child {
+  padding-inline-start: 0;
+}
+.table th:last-child,
+.table td:last-child {
+  padding-inline-end: 0;
+}
+.table thead th {
+  border-top: 0;
+  border-bottom-color: var(--line-strong);
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.table tbody th {
+  font-weight: 600;
+}
+.table .num {
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  z-index: 60;
+  bottom: var(--s5);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  max-width: min(560px, calc(100vw - 48px));
+  padding: 10px var(--s3) 10px var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-surface);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  transform: translateX(-50%);
+  animation: toast-in var(--t-base) var(--ease);
+}
+.toast.is-error {
+  border-color: color-mix(in oklab, var(--red) 40%, transparent);
+}
+.toast.is-error .toast-text {
+  color: var(--red);
+}
+.toast .text-btn {
+  margin: 0;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+/* Dialogs: command bar and sheet */
+.dialog {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-surface);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+/* A click beside its fields puts the keyboard on the dialog itself. That is not a control, so it gets no frame. */
+.dialog:focus {
+  outline: none;
+}
+.dialog::backdrop {
+  background: var(--scrim);
+}
+.dialog[open] {
+  animation: dialog-in var(--t-base) var(--ease);
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

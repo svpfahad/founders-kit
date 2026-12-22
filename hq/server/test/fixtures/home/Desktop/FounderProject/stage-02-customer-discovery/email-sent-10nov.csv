@@ -1,0 +1,4 @@
+no,person,organisation,email,result,time_riyadh,note
+1,Dr. Hana Petrov,Orchard Wells GmbH,h.petrov@example.com,emailed,2026-11-10 14:00:00,
+2,Prof. Wei Chen,Meadow Pipe Co,w.chen@example.org,emailed,2026-11-10 14:30,
+3,Mr. Omar Said,Dune Valley Dairy,o.said@example.com,bounced,2026-11-10 15:00,mailbox full

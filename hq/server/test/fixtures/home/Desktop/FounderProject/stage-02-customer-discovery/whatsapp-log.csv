@@ -1,0 +1,5 @@
+person,organisation,segment,phone,why_whatsapp,first_sent,last_sent,messages_sent,status,next_step
+Mr. Tomas Varga,Halcyon Greenhouses Ltd,B,+000 555 0101,He gave his number,2026-11-09,2026-11-10 13:00,2,founder_follows,Sara writes back
+Ms. Amara Nwosu,Blue Farm Logistics,B,+000 555 0102,She prefers WhatsApp,2026-11-06,2026-11-06 11:00,1,not_needed,
+Dr. Samir Haddad,Sand Hill Nurseries,A,+000 555 0103,He gave his number,2026-11-09,2026-11-09 09:00,3,founder_only,Sara only
+Mr. Pavel Horak,"Halcyon Greenhouses, Ltd",B,+000 555 0104,He gave his number,2026-11-10,2026-11-10 09:30,1,replied 10 Nov,Book a call

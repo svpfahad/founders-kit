@@ -1,0 +1,6 @@
+node_modules/
+*.log
+.DS_Store
+# Rendered from the *.template.* files by scripts/render.mjs: they hold your own details.
+/relay.config.json
+/prompts/reply-handler.md

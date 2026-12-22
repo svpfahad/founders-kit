@@ -1,0 +1,12 @@
+{
+  "sessionId": "local_11111111-aaaa-4bbb-8ccc-000000000004",
+  "cliSessionId": "21111111-aaaa-4bbb-8ccc-000000000004",
+  "title": "Old archived chat",
+  "cwd": "/usr/bin",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "permissionMode": "default",
+  "createdAt": 1790000000000,
+  "lastActivityAt": 1790100000000,
+  "isArchived": true
+}

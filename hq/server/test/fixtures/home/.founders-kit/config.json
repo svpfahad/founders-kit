@@ -1,0 +1,109 @@
+{
+  "founder": {
+    "fullName": "Sara Example",
+    "firstName": "Sara",
+    "signature": "Sara Example, Agricultural Engineering, KFUPM",
+    "background": "an agricultural engineering student at KFUPM and a founder in a startup programme",
+    "studentLine": "an agricultural engineering student at KFUPM in Saudi Arabia"
+  },
+  "email": {
+    "gmail": "sara.example@example.com",
+    "university": "s200000000@university.example",
+    "subjectMarker": "KFUPM student research",
+    "sendFromUniversity": false
+  },
+  "venture": {
+    "name": "Example Venture",
+    "oneLiner": "low-cost water desalination membranes for small farms",
+    "researchTopic": "how farms in the Eastern Province get and treat water today",
+    "shortTopic": "farm water",
+    "doNotPitchBeforeCall": "the membrane idea itself",
+    "whoCounts": "anyone who runs, supplies, maintains or researches farm water systems in Saudi Arabia",
+    "segments": [
+      {
+        "code": "A",
+        "label": "farm owners and managers",
+        "examples": "date farms, greenhouse operators"
+      },
+      {
+        "code": "B",
+        "label": "suppliers and installers",
+        "examples": "RO unit sellers, well drillers"
+      },
+      {
+        "code": "C",
+        "label": "researchers and officials",
+        "examples": "university water centres, ministry staff"
+      }
+    ],
+    "declineAsk": "a colleague who handles water for the farm",
+    "assumptions": [
+      "Small farms lose money or crops because their water is too salty",
+      "Farm owners would pay for a treatment unit they can maintain themselves",
+      "Suppliers would stock and install a new kind of membrane"
+    ]
+  },
+  "outreachFolder": "~/Desktop/FounderProject/stage-02-customer-discovery",
+  "neverRead": [
+    "~/Desktop/FounderProject/programme"
+  ],
+  "programme": {
+    "name": "Example Founders Programme",
+    "stageName": "Customer Discovery",
+    "portalUrl": "https://portal.example.com/interviews",
+    "interviewsNeeded": 15,
+    "dueDate": "2027-01-17",
+    "confirmationEmail": "programme@example.com"
+  },
+  "witness": {
+    "name": "Sam Okoye",
+    "org": "Example Hub",
+    "email": "sam.okoye@example.org"
+  },
+  "calls": {
+    "days": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu"
+    ],
+    "start": "09:00",
+    "end": "22:00",
+    "minutes": 30,
+    "gapMinutes": 30,
+    "minLeadHours": 18,
+    "windowDays": 14
+  },
+  "channels": {
+    "linkedin": true,
+    "email": true,
+    "whatsapp": false,
+    "apollo": false
+  },
+  "limits": {
+    "emailsPer24h": 100,
+    "emailsPerRun": 15,
+    "linkedinNewPerDay": 15,
+    "linkedinNewPerRun": 5,
+    "bookingsPer24h": 6
+  },
+  "schedule": {
+    "cron": "*/30 8-21 * * *",
+    "fullRunEveryHours": 2
+  },
+  "models": {
+    "autopilot": "claude-sonnet-5-5",
+    "briefs": "opus",
+    "briefsEffort": "high"
+  },
+  "afterCall": {
+    "portalSubmit": "autopilot",
+    "transcripts": "manual"
+  },
+  "hq": true,
+  "calendar": {
+    "ignoreCalendars": [],
+    "freeBusyOnlyCalendars": []
+  }
+}

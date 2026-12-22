@@ -1,0 +1,74 @@
+{
+  "scheduledTasks": [
+    {
+      "id": "stage02-autopilot",
+      "displayName": "Outreach autopilot",
+      "cronExpression": "*/15 7-22 * * *",
+      "enabled": true,
+      "filePath": "/somewhere/else/entirely/SKILL.md",
+      "model": "claude-sonnet-5-5",
+      "lastRunAt": "2026-12-20T16:30:00.000Z",
+      "createdAt": 1796000000000,
+      "cwd": "/home/example/projects/ft-demo",
+      "permissionMode": "acceptEdits"
+    },
+    {
+      "id": "morning-list",
+      "displayName": "Morning list",
+      "cronExpression": "30 9 * * *",
+      "enabled": false,
+      "filePath": "/somewhere/else/entirely/SKILL.md",
+      "model": "claude-opus-5",
+      "lastRunAt": "2026-12-18T06:30:00.000Z",
+      "createdAt": 1796100000000,
+      "cwd": "/home/example/projects/ft-demo",
+      "permissionMode": "default"
+    },
+    {
+      "id": "sunthu-checks",
+      "displayName": "Sunday to Thursday checks",
+      "cronExpression": "*/30 8-16 * * 0-4",
+      "enabled": false,
+      "filePath": "x",
+      "model": "claude-fable-1",
+      "lastRunAt": null,
+      "createdAt": 1796200000000,
+      "cwd": "",
+      "permissionMode": "plan"
+    },
+    {
+      "id": "march-reminder",
+      "displayName": "March reminder",
+      "cronExpression": "0 9 1-10 3 *",
+      "enabled": false,
+      "filePath": "x",
+      "model": "some-new-model",
+      "lastRunAt": "not a date",
+      "createdAt": 1796300000000,
+      "cwd": "/home/example/projects/ft-demo",
+      "permissionMode": "default"
+    },
+    {
+      "id": "manual-only",
+      "displayName": "",
+      "cronExpression": null,
+      "enabled": true,
+      "filePath": "x",
+      "model": "",
+      "createdAt": 1796400000000,
+      "cwd": "",
+      "permissionMode": ""
+    },
+    {
+      "id": "../../evil",
+      "displayName": "Evil",
+      "cronExpression": "* * * * *",
+      "enabled": true,
+      "filePath": "/etc/passwd",
+      "model": "claude-sonnet-5-5",
+      "createdAt": 1796500000000,
+      "cwd": "/",
+      "permissionMode": "bypassPermissions"
+    }
+  ]
+}

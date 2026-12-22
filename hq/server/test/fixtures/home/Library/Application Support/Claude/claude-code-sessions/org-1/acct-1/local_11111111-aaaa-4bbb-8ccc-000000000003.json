@@ -1,0 +1,12 @@
+{
+  "sessionId": "local_11111111-aaaa-4bbb-8ccc-000000000003",
+  "cliSessionId": "21111111-aaaa-4bbb-8ccc-000000000003",
+  "title": "Throwaway experiment",
+  "cwd": "/tmp/throwaway",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "permissionMode": "default",
+  "createdAt": 1797100000000,
+  "lastActivityAt": 1797700000000,
+  "isArchived": false
+}

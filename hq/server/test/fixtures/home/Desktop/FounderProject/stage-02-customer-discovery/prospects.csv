@@ -1,0 +1,11 @@
+no,person,role,organisation,location,segment,linkedin_degree,free_message_hint,status,profile_url
+1,Dr. Mina Alvarez,Agronomist,Rio Farm Group,Madrid,A,2nd,mentions her paper,todo_loose,https://www.linkedin.com/in/example-alvarez
+2,Mr. Felix Baumann,Buyer,Alpen Pumps,Zurich,B,3rd,,todo,https://www.linkedin.com/in/example-baumann
+3,Ms. Grace Obi,Director,Lagos Farms,Lagos,C,2nd,,todo,https://www.linkedin.com/in/example-obi
+4,Prof. Henrik Stahl,Professor,Nordic Soil Institute,Stockholm,D,3rd,,emailed 2026-11-10,https://www.linkedin.com/in/example-stahl
+5,Dr. Isabel Moreau,Analyst,Loire Farms,Paris,A,2nd,,emailed 2026-11-10 replied,https://www.linkedin.com/in/example-moreau
+6,Mr. Kenji Mori,Engineer,Tokyo Hydro KK,Tokyo,B,3rd,,invited_no_note 2026-11-10,https://www.linkedin.com/in/example-mori
+7,Ms. Laila Farouk,Manager,Delta Farm Trading,Cairo,C,2nd,,messaged 2026-11-09,https://www.linkedin.com/in/example-farouk
+8,Dr. Marek Novak,Researcher,Praha Water Trust,Prague,D,3rd,,not_found 2026-11-06,
+9,Ms. Ingrid Solberg,Founder,Fjell Wells,Bergen,A,2nd,,messaged 2026-11-09 replied,https://www.linkedin.com/in/example-solberg
+10,Mr. Paolo Rinaldi,Buyer,Roma Filters,Rome,B,3rd,,email bounced,https://www.linkedin.com/in/example-rinaldi

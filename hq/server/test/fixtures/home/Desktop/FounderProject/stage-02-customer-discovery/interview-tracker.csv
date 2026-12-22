@@ -1,0 +1,16 @@
+no,customer_name_or_code,organisation,role,segment,qualified_buyer,interview_date,format,duration_min,official_email,phone,audio_file,confirmation_form_signed,confirmation_emailed,submitted_in_portal,notes
+01,Mr. Tomas Varga,Halcyon Greenhouses Ltd,Purchasing manager,B,yes,2025-11-04,Google Meet,30,varga@example.com,,audio/01.m4a,yes,yes,"yes (20 Nov, by Sara; under review)",Interviewed 4 Nov.
+02,Ms. Amara Nwosu,Blue Farm Logistics,Operations director,B,yes,2025-11-05,Google Meet,30,nwosu@example.com,,audio/02.m4a,yes,yes,"filled in portal slot 02 on 20 Nov, on review page, NOT submitted",Went well.
+03,Dr. Kwame Mensah,Oak Irrigation,Chief engineer,A,yes,2031-03-04,Google Meet,,mensah@example.org,,,,,,"booked via LinkedIn 2026-11-09, Google Meet link https://meet.google.com/men-sahk-wam"
+04,Ms. Olga Petrenko,Valley Farm Partners,Buyer,C,maybe,2031-03-05,MS Teams,,petrenko@example.com,,,,,,booked via email 2026-11-09; MS Teams
+05,Mr. Hugo Lindgren,Nordic Greenhouse AB,Founder,D,yes,2031-03-06,Google Meet,,lindgren@example.org,,,,,,TENTATIVE; booked via WhatsApp 2026-11-09
+06,Dr. Chidi Okafor,Marlow Water Trust,Research lead,B,yes,2031-03-07,Zoom,,okafor@example.com,,,,,,booked via LinkedIn 2026-11-02; Zoom link in his email
+07,Dr. Samir Haddad,Sand Hill Nurseries,Director,A,yes,2025-11-12,Google Meet,30,haddad@example.org,,audio/07.m4a,yes,no,,Held; not yet in the portal.
+08,Prof. Rolf Dahl,River Basin Institute,Professor,D,,,,,dahl@example.org,,,,,,Named but no date yet.
+09,Ms. Yara Karim,Redline Wells,Analyst,C,,,,,karim@example.com,,,,,,
+10,P-07,Anonymous code,Buyer,B,yes,2031-04-01 14:00,Google Meet,,,,,,,,Code name only.
+11,,,,,,2031-05-01,,,,,,,,,Date but no name.
+12,,,,,,,,,,,,,,,
+13,,,,,,,,,,,,,,,
+14,,,,,,,,,,,,,,,
+15,,,,,,,,,,,,,,,

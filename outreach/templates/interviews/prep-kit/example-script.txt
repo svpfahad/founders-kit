@@ -1,0 +1,81 @@
+id: 2027-01-05-example
+lang: en
+short: Example call
+name: Huda Example
+who: Runs Example Palms, a made-up date farm. This whole call is invented, to show how a script looks
+when: Tue 5 Jan, 5:00 pm, about 20 minutes
+where: Google Meet:
+link: https://meet.google.com/abc-defg-hij
+know: This is an example. Every person, place and number in it is made up, also Nada, the student who speaks.
+know: Huda said yes to recording by email. Ask again at the start.
+know: The farm page says the new well is two years old. It does not say why the old one was closed, so ask.
+want: One real season with bad water in it, from start to end. What Huda saw first, what it cost, who came to fix it.
+
+# Hello
+> Hi Huda, good to meet you! Can you hear me okay?
+> How is the farm today? Is it still picking season, or are you done?
+~ Chat for a minute. Huda wrote short, friendly emails.
+
+# About you
+> So, quickly about me. I'm Nada, a mechanical engineering student at KFUPM.
+> I'm in a founders program at the university. The first thing they make us do is talk to people who really do the work, before we build anything.
+> My topic is water on farms. I'm not selling anything, I just want to understand how it goes for you.
+
+# Recording
+> Is it OK if I record the call? It is only for my program. My supervisors and I may look at it, and I use an AI assistant to write it up.
+? If yes | Perfect, thank you. Okay, it's recording now. Still fine with you?
+~ Press record after the first yes. The second one is then in the recording, and the autopilot looks for it there.
+? If no | No problem at all, I'll just take notes.
+~ After a no, still ask for the form at the end. Nobody else is there to confirm the call.
+
+# Warm up
+> There's a photo on your page with a blue tank next to the palms. What is that for?
+
+## 1 *
+> Your page says you dug a new well two years ago. What was wrong with the old one?
++ When did you first notice it? What did it look like?
+
+## 2 *
+> And what did that season cost you? Only if you can say.
+? If Huda has no number | How much of the farm did it hit?
+
+## 3
+> Who did you call first when the water turned bad?
++ How long did it take until somebody came?
+
+## 4 *
+> Someone who sells filter units told me most farms stop using them after a year. Did that happen to you too?
+? If yes | What was the last straw?
+? If no | So who looks after yours?
+
+## 5
+> You grow two kinds of dates. Does one of them mind the salt more than the other?
+
+## 6
+> If the well got salty again next month, what would you do on the first day?
+
+# The idea
+> Okay, last one, and it's a strange one. I'm playing with an idea for a filter that you could clean and change by yourself, with no technician.
+> What would make that useless on your farm?
+~ Just listen. Don't defend it.
+
+# Names
+> Who else should I talk to? Maybe the person who drilled the new well?
+? If you get a name | Could you introduce us? One message is enough.
+
+# The form
+> One last thing. The program needs a signed form that confirms we talked.
+> Please fill in what's still open, sign it with the date, and email it to the program. You'll get it at your work email, and the address is in there.
+
+# Goodbye
+> Thank you, Huda, that helped me a lot. When I finish all my interviews I'll send you what I found, if you like.
+
+=== Questions for Huda
+Nada, KFUPM. Student interview, about 20 minutes.
+1. What was wrong with the old well?
+2. What did that season cost you?
+3. Who did you call first when the water turned bad?
+4. Did you ever stop using a filter unit, and why?
+5. Does one kind of date mind the salt more?
+6. What would you do on the first day if the well got salty again?
+7. What would make a filter you clean yourself useless on your farm?

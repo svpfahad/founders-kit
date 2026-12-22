@@ -1,0 +1,60 @@
+{
+  "gmail": {
+    "user": "{{email.gmail}}",
+    "name": "{{founder.fullName}}"
+  },
+  "founder": {
+    "firstName": "{{founder.firstName}}"
+  },
+  "signature": "{{founder.signature}}",
+  "alwaysCc": "{{email.university}}",
+  "ownAddresses": [
+    "{{email.gmail}}",
+    "{{email.university}}"
+  ],
+  "neverWriteTo": {{json neverWriteTo}},
+  "programme": {
+    "confirmationEmail": "{{programme.confirmationEmail}}"
+  },
+  "stage02": "{{outreachFolder}}",
+  "subjectMarkers": [
+    "{{email.subjectMarker}}"
+  ],
+  "limits": {
+    "emailsPer24h": {{json limits.emailsPer24h}},
+    "minGapSeconds": 60,
+    "maxGapSeconds": 120,
+    "wakesPerHour": 12,
+    "bookingsPer24h": {{json limits.bookingsPer24h}}
+  },
+  "wake": {
+    "model": "sonnet",
+    "effort": "high",
+    "maxTurns": 16,
+    "maxBudgetUsd": 1.5,
+    "debounceSeconds": 60,
+    "cwd": "/Users/Shared/relay-wake"
+  },
+  "kfupm": {
+    "user": "{{email.university}}",
+    "send": {{json email.sendFromUniversity}},
+    "emailsPer24h": 5
+  },
+  "calls": {
+    "days": {{json calls.days}},
+    "start": "{{calls.start}}",
+    "end": "{{calls.end}}",
+    "minutes": {{json calls.minutes}},
+    "gapMinutes": {{json calls.gapMinutes}},
+    "minLeadHours": {{json calls.minLeadHours}},
+    "windowDays": {{json calls.windowDays}}
+  },
+  "calendar": {
+    "freeBusyOnly": {{json calendar.freeBusyOnlyCalendars}},
+    "ignoreCalendars": {{json calendar.ignoreCalendars}},
+    "witness": {
+      "name": "{{witness.name}}",
+      "email": "{{witness.email}}"
+    }
+  }
+}

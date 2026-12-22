@@ -1,0 +1,12 @@
+sent_date,person,role,organisation,location,segment,channel,what_was_sent,status,next_step
+2025-10-06,Prof. Jonas Ek,Professor,Fjord Water Institute,Oslo,D,LinkedIn,connection note,replied 14:00 (on LinkedIn),Answer his questions
+2025-10-06,Dr. Chidi Okafor,Research lead,Marlow Water Trust,Lagos,B,LinkedIn,connection note,agreed - postponed,Wait for a new time
+2025-10-07,Ms. Amara Nwosu,Operations director,Blue Farm Logistics,Nairobi,B,LinkedIn,connection note,accepted - nudged,Nudge again on Friday
+2025-10-07,Mr. Tomas Varga,Purchasing manager,Halcyon Greenhouses Ltd,Lisbon,B,LinkedIn,connection note,interviewed 4 Nov,Submit in the portal
+2025-10-08,Eng. Lena Brandt,Engineer,Tessera Pump Works,Berlin,A,LinkedIn,connection note,sent - no reply,
+2025-10-08,Dr. Priya Raman,Scientist,Northgate Water Supply,Perth,C,LinkedIn,connection note,pending,
+2025-10-09,Prof. Dana Whitfield,Professor,Palm Grove Farms,Boston,D,LinkedIn,connection note,BOOKED Tue 22,Brief ready
+2025-10-09,Dr. Samir Haddad,Director,Sand Hill Nurseries,Dubai,A,LinkedIn,connection note,declined politely,
+2025-10-13,Ms. Ines Duarte,Manager,Ocean Date Farms,Porto,A,LinkedIn,connection note,sent - has not replied,
+2025-10-14,,Nobody,Nowhere,,A,LinkedIn,connection note,replied,Row without a person is skipped
+2025-10-20,Jonas Ek,Professor,Fjord Water Institute,Oslo,D,LinkedIn,follow-up,sent - no reply,Same person as the first row

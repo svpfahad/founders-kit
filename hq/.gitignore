@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.build/
+*.log
+.DS_Store
+# never commit a token or local data
+token
+*.sqlite
+*.sqlite-*
+# rendered by scripts/render.mjs from the template: it holds the founder's details
+scripts/autopilot-step0.md

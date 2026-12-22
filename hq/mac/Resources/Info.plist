@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>HQ</string>
+	<key>CFBundleExecutable</key>
+	<string>HQ</string>
+	<key>CFBundleIconFile</key>
+	<string>HQ</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.founderskit.hq</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>HQ</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.2.0</string>
+	<key>CFBundleVersion</key>
+	<string>2</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSSupportsAutomaticTermination</key>
+	<false/>
+	<key>NSSupportsSuddenTermination</key>
+	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>HQ shows your meetings from the calendar on this Mac. It only reads them, and nothing leaves this Mac.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>HQ reads your project files on the Desktop to show them.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>HQ reads your project files in Documents to show them.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>A private dashboard for this Mac.</string>
+</dict>
+</plist>

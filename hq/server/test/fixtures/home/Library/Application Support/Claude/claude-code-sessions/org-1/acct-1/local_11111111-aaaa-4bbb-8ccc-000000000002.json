@@ -1,0 +1,12 @@
+{
+  "sessionId": "local_11111111-aaaa-4bbb-8ccc-000000000002",
+  "cliSessionId": "21111111-aaaa-4bbb-8ccc-000000000002",
+  "title": "Fix the   CSV importer",
+  "cwd": "/etc",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "permissionMode": "default",
+  "createdAt": 1796900000000,
+  "lastActivityAt": 1797600000000,
+  "isArchived": false
+}

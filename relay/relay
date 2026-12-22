@@ -1,0 +1,4 @@
+#!/bin/sh
+# Shortcut: ./relay <command>. See ./relay help.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+exec node "$DIR/src/cli.ts" "$@"

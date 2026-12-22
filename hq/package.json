@@ -1,0 +1,7 @@
+{
+  "name": "hq",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HQ: a private Mac dashboard. Server in server/, screens in web/, Mac app in mac/."
+}

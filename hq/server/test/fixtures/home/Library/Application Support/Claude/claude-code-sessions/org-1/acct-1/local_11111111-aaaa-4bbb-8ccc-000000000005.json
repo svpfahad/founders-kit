@@ -1,0 +1,13 @@
+{
+  "sessionId": "local_11111111-aaaa-4bbb-8ccc-000000000005",
+  "cliSessionId": "21111111-aaaa-4bbb-8ccc-000000000005",
+  "title": "Outreach autopilot run",
+  "cwd": "/usr/sbin",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "permissionMode": "default",
+  "createdAt": 1797800000000,
+  "lastActivityAt": 1797810000000,
+  "isArchived": false,
+  "scheduledTaskId": "stage02-autopilot"
+}

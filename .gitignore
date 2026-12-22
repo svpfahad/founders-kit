@@ -1,0 +1,58 @@
+# Nothing personal and nothing built goes into git.
+
+# Rendered from the *.template.* files by scripts/render.mjs: they hold your own details.
+relay/relay.config*.json*
+!relay/relay.config.template.json
+relay/prompts/reply-handler.md*
+hq/scripts/autopilot-step0.md*
+
+# Your settings file belongs in ~/.founders-kit, never here, under any name. Test fixtures use made-up people.
+config*.json*
+!**/test/**/config*.json
+/token
+
+# Your lists, notes, transcripts and call pages belong in your outreach folder, never in the main folder here.
+/stage-*/
+/interviews/
+/queue/
+/dashboard-*
+/autopilot-state*
+/*.csv
+/*.xlsx
+/*.pdf
+/*.docx
+/*.txt
+/*.vtt
+/*.srt
+/*.m4a
+/*.mp3
+/*.mp4
+/*.wav
+
+# Copies that Finder or iCloud make beside a file, such as "relay.config 2.json".
+* [0-9].*
+* [0-9]
+* copy*
+*.bak
+
+# What Claude and HQ leave behind on one Mac.
+CLAUDE.local.md
+.claude/*.local.*
+*.hq-backup-*
+
+# Built or downloaded
+node_modules/
+dist/
+dist-demo/
+.build/
+.swiftpm/
+**/mac/build/
+__pycache__/
+
+# Logs, databases, secrets and macOS leftovers
+*.log
+*.sqlite
+*.sqlite-*
+*.tmp
+.env*
+.DS_Store

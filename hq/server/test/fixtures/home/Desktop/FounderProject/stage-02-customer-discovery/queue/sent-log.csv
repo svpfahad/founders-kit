@@ -1,0 +1,8 @@
+qno,email,result,time_riyadh,note
+101,a.hartmann@example.com,sent,2026-11-10 13:00:00,
+102,b.osei@example.org,sent,2026-11-10 13:00:00,
+102,B.Osei@example.org,sent,2026-11-10 13:30,sent twice by mistake
+103,c.lindqvist@example.com,sent,2026-11-10 12:00,
+103,c.lindqvist@example.com,bounced,2026-11-10 12:30,address does not exist
+104,d.ferreira@example.org,bounced,2026-11-10 13:30,mailbox full
+105,e.yamamoto@example.com,sent,2026-11-10 13:30:00,
