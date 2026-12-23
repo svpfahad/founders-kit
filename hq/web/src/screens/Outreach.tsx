@@ -319,7 +319,7 @@ function Booked({ calls, now }: { calls: Call[]; now: number }) {
                     <tr key={c.id} className={c.status === 'past' ? 'is-past' : undefined}>
                       <td className="b-when">
                         {c.start ? `${dayTag(c.start, now) || 'Today'} ${hhmm(c.start)}` : 'No time yet'}
-                        {c.status === 'past' && <span className="b-held"> · held</span>}
+                        {c.status === 'past' && <span className="b-held">{c.missed ? ' · didn’t come' : ' · held'}</span>}
                       </td>
                       <th scope="row" className="b-who">
                         <span className="b-person">{c.person}</span>

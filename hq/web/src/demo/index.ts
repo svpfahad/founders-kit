@@ -6,6 +6,7 @@
 import type {
   Badge,
   Call,
+  CallClick,
   CallForm,
   ChatBlock,
   ChatDetail,
@@ -55,6 +56,34 @@ export function createDemoTransport(emit: (e: ServerEvent) => void): Transport {
     s.pendingNotes = [];
   }
   setClock(s.baseNow);
+  // "?call=now": the first call started 8 minutes ago. "?call=witness": it has a programme witness, so no entry or form.
+  // With "&chat=founder" the founder keeps the chat with that person.
+  const callParam = params.get('call');
+  if (callParam === 'now' || callParam === 'witness') {
+    const first = s.calls.filter((c) => c.status === 'upcoming' && c.start).sort((a, b) => Date.parse(a.start ?? '') - Date.parse(b.start ?? ''))[0];
+    if (first) {
+      const base = Date.parse(s.baseNow);
+      Object.assign(first, { start: isoAt(base - 8 * 60_000), end: isoAt(base + 22 * 60_000) });
+      const witness = callParam === 'witness';
+      s.forms.unshift({
+        no: '6',
+        date: s.baseNow.slice(0, 10),
+        who: 'demo-6',
+        person: first.person,
+        organisation: first.organisation,
+        callId: first.id,
+        start: first.start,
+        step: 'prepare',
+        state: 'ready',
+        clicked: null,
+        offers: witness ? ['missed'] : ['form', 'missed'],
+        newTimes: params.get('chat') === 'founder' ? 'founder' : 'autopilot',
+        askedAt: null,
+        line: witness ? 'This call has a programme witness, so there is no entry to prepare.' : '',
+        portalUrl: '',
+      });
+    }
+  }
 
   const now = () => isoAt(nowMs());
   const nowHm = () => hhmm(now());
@@ -169,6 +198,59 @@ export function createDemoTransport(emit: (e: ServerEvent) => void): Transport {
       engine: s.engine.state,
       settings: s.settings,
     };
+  };
+
+  /** The buttons a row had before the click, for Undo. */
+  const offered = new Map<CallForm, CallClick[]>();
+  /** "Send the form", "Prepare the entry" or "Didn't come" for a call that has started, or Undo. */
+  const clickCall = (kind: CallClick, no: string | null, send: boolean): HomeData => {
+    const f = s.forms.find((x) => x.no === no);
+    if (!f || (f.state === 'ready' && !f.offers.includes(kind))) throw new HqError('HQ has no button for that call any more.', 'no_form');
+    if (send ? f.state !== 'ready' : f.state !== 'asked' || f.clicked !== kind) {
+      throw new HqError(send ? 'You clicked for this call already.' : 'The autopilot has already started on this one.', 'too_late');
+    }
+    const booked = kind === 'missed' ? s.calls.find((c) => c.id === f.callId) : undefined;
+    if (!send) {
+      Object.assign(f, { state: 'ready', clicked: null, offers: offered.get(f) ?? [kind], askedAt: null, line: '' });
+      if (booked) {
+        delete booked.missed;
+        booked.status = Date.parse(booked.end ?? '') > nowMs() ? 'upcoming' : 'past';
+      }
+    } else {
+      const askedAt = now();
+      const run = hhmm(s.autopilot.nextRunAt);
+      const own = kind === 'missed' && f.newTimes === 'founder';
+      const does = kind === 'form' ? 'does it' : own ? 'logs it' : 'sends them new times';
+      const yours = own ? ' The chat with them is yours, so a new time comes from you.' : '';
+      offered.set(f, f.offers);
+      Object.assign(f, { state: 'asked', clicked: kind, offers: [], askedAt, line: `The autopilot ${does} at its next run, ${run}.${yours}` });
+      if (booked) Object.assign(booked, { status: 'past', missed: true });
+      const step = (fn: () => void) => {
+        if (f.askedAt !== askedAt) return;
+        fn();
+        emit({ type: 'changed', screens: ['home'] });
+      };
+      later(20_000, () =>
+        step(() =>
+          Object.assign(f, {
+            state: 'working',
+            line:
+              kind === 'missed'
+                ? `The autopilot has it, and ${does}.${yours} If they came after all, tell it in a note.`
+                : `The autopilot has it. If the ${f.step === 'prepare' ? 'transcript' : 'recording'} is not ready yet, it tries again by itself.`,
+          }),
+        ),
+      );
+      later(40_000, () =>
+        step(() => {
+          if (kind === 'missed') s.forms = s.forms.filter((x) => x !== f);
+          else if (f.step === 'prepare') Object.assign(f, { state: 'yours', clicked: null, line: 'The draft is in the portal: read it there and press Submit.', portalUrl: 'https://portal.example.edu/interviews' });
+          else Object.assign(f, { state: 'sent', clicked: null, line: 'In the portal, and the confirmation form is sent.' });
+        }),
+      );
+    }
+    changed('home', 'outreach');
+    return home();
   };
 
   /* Chats -------------------------------------------------------------- */
@@ -325,31 +407,8 @@ export function createDemoTransport(emit: (e: ServerEvent) => void): Transport {
       changed('home', 'outreach');
       return home();
     },
-    'POST /api/interviews/:id/form': (no, body) => {
-      const f = s.forms.find((x) => x.no === no);
-      if (!f) throw new HqError('That interview has nothing left to send from here.', 'no_form');
-      if (f.state !== (body.send ? 'ready' : 'asked')) throw new HqError(body.send ? 'This one is already on its way.' : 'The autopilot has already started on this one.', 'too_late');
-      const ready = { state: 'ready' as const, askedAt: null, line: '' };
-      if (!body.send) Object.assign(f, ready);
-      else {
-        const askedAt = now();
-        Object.assign(f, { state: 'asked', askedAt, line: `The autopilot does it at its next run, ${hhmm(s.autopilot.nextRunAt)}.` });
-        const step = (state: CallForm['state'], line: string, portalUrl = '') => {
-          if (f.askedAt !== askedAt) return;
-          Object.assign(f, { state, line, portalUrl });
-          emit({ type: 'changed', screens: ['home'] });
-        };
-        const prepare = f.step === 'prepare';
-        later(20_000, () => step('working', `The autopilot has it. If the ${prepare ? 'transcript' : 'recording'} is not ready yet, it tries again by itself.`));
-        later(40_000, () =>
-          prepare
-            ? step('yours', 'The draft is in the portal: read it there and press Submit.', 'https://portal.example.edu/interviews')
-            : step('sent', 'In the portal, and the confirmation form is sent.'),
-        );
-      }
-      changed('home');
-      return home();
-    },
+    'POST /api/interviews/:id/form': (no, body) => clickCall('form', no, body.send),
+    'POST /api/interviews/:id/missed': (no, body) => clickCall('missed', no, body.send),
     'POST /api/updates/seen': () => {
       s.updates = s.updates.map((u) => ({ ...u, unread: false }));
       changed('home', 'outreach');

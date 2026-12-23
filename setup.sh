@@ -134,6 +134,35 @@ check_swift() {
   problem "HQ needs Swift 6.2 or newer (part of Apple's developer tools)." "$(swift_how "$how")"
 }
 
+# The autopilot keeps its lists and makes the call scripts with Python. $1: yes when HQ is wanted: then
+# check_swift has already named what is missing.
+check_python() {
+  local tool out major minor
+  tool="$(command -v python3 2> /dev/null)"
+  # Without the Command Line Tools, Apple's own python3 only opens an installer window: look for them first.
+  if [ -z "$tool" ] || { [ "$tool" = /usr/bin/python3 ] && ! xcode-select -p > /dev/null 2>&1; }; then
+    [ "$1" = yes ] || problem "Python 3 is needed, and was not found. It comes with Apple's Command Line Tools." \
+      "run: xcode-select --install, press Install in the window that opens, and wait until it finishes."
+    return
+  fi
+  out="$(python3 -I -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>&1)"
+  case "$out" in
+    *[Ll]icense*)
+      [ "$1" = yes ] || problem "Xcode's licence has not been accepted, so Python does not run." \
+        "open Xcode once from your Applications folder, press Agree, then run bash setup.sh again."
+      return
+      ;;
+  esac
+  major="${out%%.*}"
+  minor="${out#*.}"
+  if [ "$major" -gt 3 ] 2> /dev/null || { [ "$major" -eq 3 ] 2> /dev/null && [ "$minor" -ge 9 ] 2> /dev/null; }; then
+    ok "Python $out"
+    return
+  fi
+  problem "Python 3.9 or newer is needed, and the one at $tool is older or does not run." \
+    "get the newest from python.org/downloads/macos and open it, then close Terminal, open it again, and run bash setup.sh again."
+}
+
 # HQ.app goes into Applications, which only an administrator's account may write to.
 check_apps_folder() {
   if [ ! -w "${KIT_APPS_DIR:-/Applications}" ]; then
@@ -212,6 +241,7 @@ check_mac() {
     check_swift
     check_apps_folder
   fi
+  check_python "$1"
   check_disk
   check_apps
   check_place "$KIT" "$2"

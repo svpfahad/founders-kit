@@ -16,6 +16,7 @@ import {
   completeConfig,
   configPath,
   describeTimetable,
+  minutesBetweenRuns,
   expandFolder,
   fieldLabel,
   loadExample,
@@ -238,7 +239,7 @@ function trimmed(value) {
   return value;
 }
 
-/** What templates can name: the settings, with folders written in full, and home, kitRoot, timetable. */
+/** What templates can name: the settings, with folders written in full, and home, kitRoot, timetable, minutesBetweenRuns. */
 export function templateData(config, { home = os.homedir(), kitRoot = KIT_ROOT } = {}) {
   const data = trimmed(structuredClone(config));
   if (data.outreachFolder !== undefined) data.outreachFolder = expandFolder(data.outreachFolder, home) ?? data.outreachFolder;
@@ -248,7 +249,10 @@ export function templateData(config, { home = os.homedir(), kitRoot = KIT_ROOT }
   data.home = home.replace(/\/+$/, '');
   data.kitRoot = kitRoot.replace(/\/+$/, '');
   const timetable = describeTimetable(data.schedule?.cron);
-  if (timetable) data.timetable = timetable;
+  if (timetable) {
+    data.timetable = timetable;
+    data.minutesBetweenRuns = minutesBetweenRuns(data.schedule.cron);
+  }
   return data;
 }
 
@@ -298,6 +302,10 @@ export function controlFileText(channels, now = new Date()) {
     '',
     '## Calls the founder says are over',
     'Each line is one click in HQ ("Send the form" or "Prepare the entry"). It says that the call in that row of interview-tracker.csv took place and is over, and nothing else.',
+    '- none',
+    '',
+    '## Calls where the person did not come',
+    'Each line is one click on "Didn\'t come" in HQ. It says that the person in that row of interview-tracker.csv did not come to the call of that date, and nothing else.',
     '- none',
     '',
     '## Entries the founder ticked as done',
@@ -413,6 +421,13 @@ export function renderAll({ config, kitRoot = KIT_ROOT, home = os.homedir(), now
   const parts = new Set(['find-people.template.md', ...fs.readdirSync(path.join(kitRoot, 'outreach')).filter((name) => name.endsWith('.template.md'))]);
   parts.delete('autopilot.template.md');
   for (const name of [...parts].sort()) add(outreach, `.kit/${withoutTemplate(name)}`, render(path.join('outreach', name), withoutTemplate(name)));
+
+  // The script that says what is due goes in as it is, its settings beside it. A text that names it needs both.
+  for (const name of ['whats-due.py', 'whats-due.template.json']) {
+    const source = path.join('outreach', name);
+    if (!prompt.includes('whats-due.py') && !fs.existsSync(path.join(kitRoot, source))) continue;
+    add(outreach, `.kit/${withoutTemplate(name)}`, name.endsWith('.py') ? readTemplate(kitRoot, source) : render(source, withoutTemplate(name)));
+  }
 
   /* The empty tables and guides: each is made once and is the founder's from then on. */
   const templates = path.join(kitRoot, 'outreach', 'templates');

@@ -1,5 +1,5 @@
 /** Change requests. Each one puts the fresh data it got back and reloads what else it touched. */
-import type { AppearanceChoice, CallForm, ChannelId, ChatDetail, ChatMode, EffortChoice, ModelChoice, NewChatRequest, PauseMode, Settings } from '../../../shared/types.ts';
+import type { AppearanceChoice, CallClick, CallForm, ChannelId, ChatDetail, ChatMode, EffortChoice, ModelChoice, NewChatRequest, PauseMode, Settings } from '../../../shared/types.ts';
 import * as api from '../api.ts';
 import { sendAppearance } from './mac.ts';
 import { peek, put, refresh } from './store.ts';
@@ -46,15 +46,17 @@ export async function answerNeed(id: string, answer: 'yes' | 'no', version: stri
   return true;
 }
 
-/** "Send the form" or "Prepare the entry" for an interview, or Undo while the autopilot has not read it. The row says the rest. */
-export async function callForm(form: CallForm, send: boolean): Promise<boolean> {
-  const home = await attempt(!send ? 'Undo' : form.step === 'prepare' ? 'Asking for the entry' : 'Sending the form', () => api.callForm(form, send));
+/** "Send the form", "Prepare the entry" or "Didn't come" for a call, or Undo while the autopilot has not read it. The row says the rest. */
+export async function callClick(form: CallForm, kind: CallClick, send: boolean): Promise<boolean> {
+  const what = !send ? 'Undo' : kind === 'missed' ? 'Telling the autopilot' : form.step === 'prepare' ? 'Asking for the entry' : 'Sending the form';
+  const home = await attempt(what, () => api.callClick(form, kind, send));
   if (!home) {
     refresh('home', 'badge');
     return false;
   }
   put('home', home);
-  refresh('badge');
+  // Outreach lists the booked calls, with the ones nobody came to.
+  refresh('outreach', 'badge');
   return true;
 }
 

@@ -41,9 +41,9 @@ import { orderCalls, readBookings, readBriefs, type Booking, type Brief } from '
 import { readEngineFacts, readUsage, type EngineFacts, type Usage } from './readers/engine.ts';
 import { calendarStatus, mergeCalendar, readCalendar, type CalendarRead } from './readers/calendar.ts';
 import { FEED_MISSING, NEED_DETAIL_MAX, readFeed, type FeedNeedRow, type FeedRead } from './readers/feed.ts';
-import { applyPortal, ASK_RECORDING, emptyInterviews, readInterviews, recordingNotes, settleToday, type InterviewSlot, type Interviews } from './readers/interviews.ts';
+import { applyPortal, ASK_RECORDING, emptyInterviews, freeMissed, readInterviews, recordingNotes, settleToday, type InterviewSlot, type Interviews } from './readers/interviews.ts';
 import { newsFrom, type News } from './readers/news.ts';
-import { readOutreach, type OutreachNumbers } from './readers/outreach.ts';
+import { newTimesFrom, readOutreach, type OutreachNumbers } from './readers/outreach.ts';
 import {
   byState,
   hqRunning,
@@ -58,15 +58,18 @@ import {
 import { Sources } from './readers/sources.ts';
 import { parseState, readState, type StateFile } from './readers/state.ts';
 import { findTimetableFiles, nextStart, readTaskRecords, toScheduledTask, usualStartDelay, type TaskRecord } from './readers/tasks.ts';
-import { neverStarted, readControl, stepMissing, withdrawStaleAnswers, withdrawStaleForms, type ControlState } from './control.ts';
-import { callForms, formRows } from './forms.ts';
+import { missClicks, neverStarted, readControl, stepMissing, withdrawStaleAnswers, withdrawStaleForms, type ControlState } from './control.ts';
+import { callForms, formRows, missedCalls, missRows } from './forms.ts';
 import { alertOf, causeLine, pauseTrouble, type PauseTrouble } from './notice.ts';
 
 const EMPTY_STATE: StateFile = parseState('', new Date(0));
-/** How long a feed file may stay unreadable before the answers given to its questions are taken back. */
+/** How long a feed or a tracker may stay unreadable before the answers given to its questions, or the clicks on its calls, are taken back. */
 export const FEED_SETTLE_MS = 30_000;
-/** A tracker written less than this ago may be half of one: a click on "Send the form" is not taken back on its word yet. */
+/** A tracker written less than this ago may be half of one: a click on a call is not taken back on its word yet. */
 export const TRACKER_SETTLE_MS = 3_000;
+
+/** For the feed and the tracker: when the first of the looks that failed in a row was. */
+const unreadSince = new Map<string, number>();
 
 export interface Bundle {
   now: Date;
@@ -187,12 +190,14 @@ export function gather(now = new Date()): Bundle {
   const merged = mergeCalendar(rawBookings, calendarRead.data, now);
 
   const portal = feed.feed?.portal ?? null;
-  const interviews = sources.read<Interviews | null>(
+  const tracked = sources.read<{ interviews: Interviews; missed: ReadonlySet<Call> } | null>(
     { id: 'tracker', label: 'Interview tracker', readFrom: 'interview-tracker.csv' },
     () => {
       const tracker = readInterviews(now);
       const people = merged.bookings.map((booking) => ({ call: booking.call, email: booking.email }));
-      const value = applyPortal(settleToday(tracker, people, now), portal, now);
+      // First the calls nobody came to: they are no interviews, whatever the clock or the portal's count says.
+      const missed = missedCalls(tracker.slots, people, missClicks(now));
+      const interviews = applyPortal(settleToday(freeMissed(tracker, missed.slots, now), people, now), portal, now);
       const warnings: string[] = [];
       if (tracker.slots.length < STAGE02.target) {
         warnings.push(`Only ${tracker.slots.length} of ${STAGE02.target} slots are in the file.`);
@@ -203,12 +208,17 @@ export function gather(now = new Date()): Bundle {
         );
       }
       return {
-        value,
+        value: { interviews, missed: missed.calls },
         found: `${count(tracker.slots.length, 'slot')}, ${tracker.progress.submitted} submitted`,
         warn: warnings.length > 0 ? warnings.join(' ') : undefined,
       };
     },
     null,
+  );
+  const interviews = tracked?.interviews ?? null;
+  // A call the founder says nobody came to is over from that click on. The next one takes its place.
+  const bookings = merged.bookings.map((booking) =>
+    tracked?.missed.has(booking.call) ? { ...booking, call: { ...booking.call, status: 'past' as const, missed: true } } : booking,
   );
 
   const numbers = readOutreach(
@@ -282,22 +292,32 @@ export function gather(now = new Date()): Bundle {
     // A time ahead of the clock is no reason to wait either.
     return written !== null && Math.abs(now.getTime() - written.getTime()) >= ms;
   };
+  // Counted from the first look that failed, not from the last change: a file that is days old can fail for a moment too.
+  const stuck = (file: string): boolean => {
+    const since = unreadSince.get(file) ?? now.getTime();
+    unreadSince.set(file, Math.min(since, now.getTime()));
+    return now.getTime() - since >= FEED_SETTLE_MS && settled(file, FEED_SETTLE_MS);
+  };
   if (feed.feed) {
+    unreadSince.delete(PATHS.feedFile);
     withdrawStaleAnswers(new Map(feed.feed.needs.filter((row) => row.answerable).map((row) => [row.id, needVersion(row)])), now);
-  } else if (settled(PATHS.feedFile, FEED_SETTLE_MS)) withdrawStaleAnswers(new Map(), now);
-  // The same for a click on "Send the form": it is for the person the founder saw in that row of the tracker.
-  if (settled(PATHS.tracker, interviews ? TRACKER_SETTLE_MS : FEED_SETTLE_MS)) withdrawStaleForms([...formRows(interviews?.slots ?? []).values()], now);
+  } else if (stuck(PATHS.feedFile)) withdrawStaleAnswers(new Map(), now);
+  // The same for a click on a call: it is for the person the founder saw in that row of the tracker.
+  const people = bookings.map((booking) => ({ call: booking.call, email: booking.email }));
+  if (interviews) {
+    unreadSince.delete(PATHS.tracker);
+    const { slots } = interviews;
+    if (settled(PATHS.tracker, TRACKER_SETTLE_MS)) withdrawStaleForms({ form: [...formRows(slots).values()], missed: [...missRows(slots, people).values()] }, now);
+  } else if (stuck(PATHS.tracker)) withdrawStaleForms(null, now);
   const control = readControl(sources);
   // A call whose tracker row has a programme witness in place of a recording says so wherever it is shown.
-  const recording = interviews
-    ? recordingNotes(merged.bookings.map((booking) => ({ call: booking.call, email: booking.email })), interviews)
-    : new Map<Call, string>();
+  const recording = interviews ? recordingNotes(people, interviews) : new Map<Call, string>();
   return {
     now,
     sources,
     state,
     feed,
-    bookings: merged.bookings.map((booking) => {
+    bookings: bookings.map((booking) => {
       const note = recording.get(booking.call);
       if (!note) return booking;
       return { ...booking, call: { ...booking.call, recordingNote: note, recordingFlag: note === ASK_RECORDING ? ('ask' as const) : ('no' as const) } };
@@ -560,7 +580,7 @@ export function isCancelled(call: Call): boolean {
 function callNeeds(b: Bundle): NeedItem[] {
   const out: NeedItem[] = [];
   for (const { call, start } of b.bookings) {
-    if (!start || !call.end || isCancelled(call)) continue;
+    if (!start || !call.end || isCancelled(call) || call.missed) continue;
     if (!sameDay(start, b.now) || b.now.getTime() >= new Date(call.end).getTime()) continue;
     const after = call.tentative ? ' (not confirmed)' : '';
     const [before, how] =
@@ -811,18 +831,22 @@ function progressOf(b: Bundle): InterviewProgress {
   return b.interviews?.progress ?? applyPortal(emptyInterviews(b.now), b.feed.feed?.portal ?? null, b.now).progress;
 }
 
-/** "After your call": the forms still to send. None when the autopilot's instructions do not know of the button: it would do nothing. */
+/** The calls that have started, with what the founder can say about each in one click. */
 export function formsOf(b: Bundle, engine: EngineSummary): CallForm[] {
-  if (!b.control.takesForms) return [];
   return callForms({
     now: b.now,
     slots: b.interviews?.slots ?? [],
     bookings: b.bookings,
     clicks: b.control.forms,
+    misses: b.control.misses,
+    takesForms: b.control.takesForms,
+    takesMisses: b.control.takesMisses,
     autopilot: engine.autopilot,
     engineOn: b.facts.claudeApp,
     emailOn: b.control.channels.email.on,
+    linkedinOn: b.control.channels.linkedin.on,
     autopilotSubmits: KIT.autopilotSubmits,
+    newTimes: newTimesFrom(),
   });
 }
 

@@ -321,9 +321,14 @@ export function worstState(): DemoState {
       who: `demo-${i}`,
       person: i % 2 ? ARABIC : `${LONG_NAME} ${EMOJI}`,
       organisation: i % 2 ? EMAIL_80 : LONG_ORG,
+      callId: null,
       start: i === 0 ? null : at(-60 * (30 - i * 7)),
       step: i % 2 ? ('prepare' as const) : ('send' as const),
       state,
+      clicked: state === 'working' || state === 'asked' ? ('form' as const) : null,
+      // One that is in the portal took place, so nobody can say of it that they didn't come.
+      offers: state !== 'ready' ? [] : i === 3 ? ['form' as const] : (['form', 'missed'] as const).slice(),
+      newTimes: i === 4 ? ('founder' as const) : ('autopilot' as const),
       portalUrl: state === 'yours' ? `https://portal.example.edu/interviews/${'a-very-long-path/'.repeat(8)}` : '',
       askedAt: state === 'ready' ? null : at(-600),
       line:

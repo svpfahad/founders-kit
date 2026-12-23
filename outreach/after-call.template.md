@@ -10,7 +10,7 @@ You prepare the portal entry; {{founder.firstName}} reads it and submits it. YOU
 
 When: step 7 of every full run, at most 3 interviews a run{{#if hq}}, and a row taken on by a click, in any run (THE CLICK, at the end){{/if}}.
 
-NEVER TWICE. Another run may be working. Right before you {{#if afterCall.portalSubmit == "autopilot"}}press Submit{{else}}fill the portal draft{{/if}}, and again right before you send a form, read dashboard-control.md (rule 9), the tracker row and the person's portal slot again, and stop if you are paused or it has been done meanwhile.{{#if hq}} Leave a row alone whose "Form for row" item says "working since" less than 45 minutes ago, unless this run wrote it.{{/if}}
+NEVER TWICE. Another run may be working. Right before you {{#if afterCall.portalSubmit == "autopilot"}}press Submit{{else}}fill the portal draft{{/if}}, and again right before you send a form, read dashboard-control.md (rule 9), the tracker row and the person's portal slot again, and stop if you are paused or it has been done meanwhile.{{#if hq}} Stop too when the row stands under "## Calls where the person did not come" there: delete its "Form for row" item, .kit/no-show.md holds now. Leave a row alone whose "Form for row" item says "working since" less than 45 minutes ago, unless this run wrote it.{{/if}}
 
 ## A. WHICH INTERVIEWS
 
@@ -21,7 +21,8 @@ Tracker rows with a name whose call is over: interview_date before today, or tod
 - `submitted_in_portal` starts with "yes" (only part E may be left);
 - the call was not recorded, they declined recording during it, or a witness joined (`audio_file`, `notes`, in any words): no portal entry, no form. No witness was there either: open .kit/no-recording.md now, part NO RECORDING AND NO WITNESS. Only a row whose `notes` say "the programme accepts it" goes on here, as that part says;
 - `notes` say "recording not used", and {{founder.firstName}} has written nothing about that recording since (part B, THE ANSWER);
-- `notes` say the call did not happen, was cancelled or moved. {{founder.firstName}} says the person didn't come: write "<date>: did not take place" into `notes`, and offer 3 new times in the thread, once and without a reproach.
+- `notes` say the call did not happen, was cancelled or moved. Such words count only for the day and time they name: a row that was booked again, for another day or for later the same day, is a row like any other;
+- {{founder.firstName}} says that the person didn't come: open .kit/no-show.md now and follow it for the row. While "Do first" has an item "No-show row" with its number, leave the row to that;
 {{#if afterCall.portalSubmit == "autopilot"}}
 - `notes` say "Submit clicked": only look at the slot. It shows as submitted: write the `yes (...)` of part D and go to part E. It doesn't: it is {{founder.firstName}}'s turn, so fill in and click nothing.
 {{/if}}
@@ -65,8 +66,16 @@ What the interviews test (never say this to a prospect):
 - ({{index}}) {{this}}
 {{/each}}
 
+TAKE OUT PRIVATE TALK, before you write any file. {{#if afterCall.transcripts == "wispr-flow"}}Wispr Flow hears the Mac's microphone, so it also writes down what {{founder.firstName}} says while muted in the call, and what people nearby say. The other person never heard it.{{else}}A recording can hold more than the interview, such as what {{founder.firstName}} said to somebody in the room.{{/if}} The name in front of a line does not settle it: such lines can stand under the interviewee's name. Read the whole transcript once only for this.
+- Out: talk with anyone who is not in the call; other phone calls, voice messages, prayers, TV; small talk before the greeting and after the goodbye; the same kind of side talk on the other side; and private details about either of the two or their families (home, health, money, relationships, travel), even when told in small talk, unless the interview is about exactly that.
+- Signs of it: the line answers nothing and nobody reacts to it; language, tone or topic change at once; a name that is not in the call; "are you there?".
+- Everything else stays, word for word, also before the greeting and after the goodbye: every question and answer, the introduction, a referral, what was said about recording or the form, and what is unclear, critical or speaks against the idea. Never take something out because it makes the interview look weak, and never reword or join lines. Of a line that mixes both, only the private words go, with `[...]` in their place.
+- Not sure: said to the interviewee, or answered by them, it stays, unless it is one of the private details. Otherwise it goes.
+- Something went out: "Private side talk that was not part of the interview was left out." stands on top of the transcript, in the portal too. What it was stands nowhere, in no file, message or log. The Run log gets only "private talk taken out: N places" or "private talk: none found".
+- From here on "the transcript" means this cleaned one: the notes, the conclusion, how-i-talk.md, the portal and the form's email are written from it alone. The original stays where it is, unchanged.
+
 In interviews/, NN being the tracker row's number:
-- <NN>-transcript.md: the transcript as it is, with the call's date, start and end in Riyadh time on top, as far as they are known.{{#if afterCall.transcripts == "manual"}} If {{founder.firstName}}'s own file already has this name, use it as it is and don't overwrite it.{{/if}}
+- <NN>-transcript.md: the cleaned transcript, with the call's date, start and end in Riyadh time on top, as far as they are known.{{#if afterCall.transcripts == "manual"}} If {{founder.firstName}}'s own file already has this name, never write over it: yours is <NN>-transcript-cleaned.md then, everywhere in this file.{{/if}}
 - <NN>-notes.md, with these headings: Their work. How they do it today. The hardest part, and why. How often. What it costs them. What they do about it today. What a new option would need. Conclusion (3 to 5 sentences: what this interview shows about each of the points above, and how sure that is). Use the person's own words for the key points, translated into English if needed. Mark what was not discussed "not covered". Never add a fact, a figure, a quote or an example that is not in the transcript.
 - interviews/prep-kit/how-i-talk.md: add two or three good lines {{founder.firstName}} said in this call, word for word, and drop weaker ones. Only {{founder.firstName}}'s own words, and nothing that names or describes the other person.
 
@@ -76,14 +85,14 @@ Open {{programme.portalUrl}} and go to the page where these interviews are enter
 1. First read all slots. This person's slot is submitted already: write `yes (portal slot NN; submitted by the founder, seen <YYYY-MM-DD HH:MM>)` in the row and go to part E. Never make a second slot for a person, never open, change or delete another person's slot, never touch a submitted one, never click a button that deletes.
 2. Use the slot that shows this person's name; if there is none, the first empty one, or a new one. If their slot already holds text in the field for the notes and it is not the beginning of your own <NN>-notes.md, {{founder.firstName}} began it: change nothing, and TELL {{founder.firstName}} that the notes are in interviews/<NN>-notes.md.
 3. Fill in what the form asks for, from the tracker row. The project's name is {{venture.name}}; for a length, give the real minutes if you know them. A field the tracker leaves empty stays empty. If the portal insists on it, save the draft and TELL {{founder.firstName}} which field is missing.
-4. In the field for the notes: the whole <NN>-notes.md, then the line "Transcript:" and the whole transcript. If the form has a field of its own for the transcript, the transcript goes there instead, without that line.
+4. In the field for the notes: the whole <NN>-notes.md, then the line "Transcript:" and the whole cleaned transcript. If the form has a field of its own for the transcript, the transcript goes there instead, without that line.
 {{#if afterCall.portalSubmit == "autopilot"}}
-5. Read back every field against the tracker row and the notes file, and put right what differs. Then click Submit once and wait until the slot shows as submitted. Write `submitted_in_portal`: `yes (portal slot NN; submitted by autopilot <YYYY-MM-DD HH:MM>)`. It doesn't show within a minute: load the list of slots again and look there. Still not: never click Submit again. Write "Submit clicked <YYYY-MM-DD HH:MM>, not shown as submitted" into `notes`, leave `submitted_in_portal` empty, send no form, and TELL {{founder.firstName}}: "Look at slot NN in the portal: was the interview with <name> submitted?"{{#if hq}} Add an update of type "info": "Interview submitted in the portal".{{/if}}
+5. Read back every field against the tracker row and the notes file, and put right what differs. Read the transcript there once more only for private talk: found some, take it out of the file and the field first. Then click Submit once and wait until the slot shows as submitted. Write `submitted_in_portal`: `yes (portal slot NN; submitted by autopilot <YYYY-MM-DD HH:MM>)`. It doesn't show within a minute: load the list of slots again and look there. Still not: never click Submit again. Write "Submit clicked <YYYY-MM-DD HH:MM>, not shown as submitted" into `notes`, leave `submitted_in_portal` empty, send no form, and TELL {{founder.firstName}}: "Look at slot NN in the portal: was the interview with <name> submitted?"{{#if hq}} Add an update of type "info": "Interview submitted in the portal".{{/if}}
 {{else}}
-5. Read back every field against the tracker row and the notes file, and put right what differs. Go on to a page that has the Submit button only if the portal keeps a draft nowhere else.
+5. Read back every field against the tracker row and the notes file, and put right what differs. Read the transcript there once more only for private talk: found some, take it out of the file and the field. Go on to a page that has the Submit button only if the portal keeps a draft nowhere else.
 6. Then STOP. Keep what you filled in with the portal's own way to save a draft, open the slot again and check that the text is there and that it is not submitted. Write `submitted_in_portal`: `draft (portal slot NN; filled <YYYY-MM-DD HH:MM>)`. Add under "Waiting on the founder": `- <time>: Read the portal draft of <name> (slot NN) and press Submit`.{{#if hq}} Don't make it a need in the feed: HQ shows it from the tracker row. Add an update of type "info": "Portal draft is ready to read".{{/if}} If the portal cannot keep a draft without submitting, leave the slot, and TELL {{founder.firstName}} that the text is in interviews/<NN>-notes.md.
 {{/if}}
-In the same row write `duration_min` (the real minutes, if known) and `audio_file`: {{#if afterCall.transcripts == "wispr-flow"}}`Wispr Flow recording <start>-<end> Riyadh; transcript in interviews/<NN>-transcript.md`{{else}}`transcript in interviews/<NN>-transcript.md`{{/if}}.
+In the same row write `duration_min` (the real minutes from greeting to goodbye, if known) and `audio_file`: {{#if afterCall.transcripts == "wispr-flow"}}`Wispr Flow recording <start>-<end> Riyadh; transcript in interviews/<NN>-transcript.md`{{else}}`transcript in interviews/<NN>-transcript.md`{{/if}}.
 
 ## E. THE CONFIRMATION FORM
 
@@ -94,7 +103,7 @@ For every row whose `submitted_in_portal` starts with "yes", whose `confirmation
    - No official email in the row: send the same on LinkedIn, if the call was booked there and LinkedIn is on. Never by WhatsApp. Not possible either: TELL {{founder.firstName}}.
    - Email is off: the form waits. Don't send it another way.
 4. Write `confirmation_emailed`: `sent <date> (Gmail to <address>)` or `sent <date> (LinkedIn)`, and `confirmation_form_signed`: `sent unsigned <date>; waiting for signature`.{{#if hq}} Add an update of type "sent": "Confirmation form sent", and remove a need that asked for it.{{/if}}
-5. In every full run look at the rows whose `confirmation_form_signed` starts with "sent unsigned" too. The form came back signed: `signed <date>`. Not back 5 days after it was sent, and the cell has no "reminded": one short follow-up on the same channel (by email with the agent note), then add `; reminded <date>` at the end of that cell. A cell with "reminded" gets nothing more.
+5. In every full run look at the rows whose `confirmation_form_signed` starts with "sent unsigned" too. The form came back signed: `signed <date>`. Not back: only when the list of step 5 names this row as FORM REMINDER, one short follow-up on the same channel (by email with the agent note), then add `; reminded <date>` at the end of that cell. A cell with "reminded" gets nothing more.
 {{#if hq}}
 
 ## THE CLICK (Step 0, point 3)

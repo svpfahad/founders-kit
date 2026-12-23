@@ -57,6 +57,11 @@ export interface InterviewSlot {
   email: string;
   /** True when the row says that the confirmation form went to the person ("sent 5 Jan …", "signed …"). */
   formSent: boolean;
+  /**
+   * True when a cell of the row shows that the call took place: something else than a no in the portal column
+   * or about the form, or a recording or transcript named in audio_file. The autopilot refuses "Didn't come" then.
+   */
+  tookPlace: boolean;
 }
 
 export interface Interviews {
@@ -75,6 +80,8 @@ const COUNTS_WITHOUT = /\bthe programme accepts it\b/i;
 /** What the autopilot writes, word for word, when somebody says no before the call and no witness is set up. */
 const DECLINED = /(?<!\b(?:if|unless|whether)\s)\b(?:they|she|he)\s+declined\s+recording,\s+no\s+witness\s+yet\b/i;
 export const countsWithoutRecording = (notes: string): boolean => COUNTS_WITHOUT.test(notes);
+/** The notes speak of what was said about recording during the call, or after it: the call took place. */
+export const recordingAfterCall = (notes: string): boolean => RECORDING_BARRED.test(notes);
 
 /**
  * The autopilot's mark for a call that is not recorded. It is the whole audio_file cell:
@@ -245,6 +252,13 @@ function saysNo(notes: string): boolean {
   return !MAYBE_YES.test(notes.slice(no.index + no[0].length));
 }
 
+/** See InterviewSlot.tookPlace. The mark for a call that is not recorded is no recording. */
+function showsTheCall(row: Record<string, string | undefined>): boolean {
+  const audio = row.audio_file ?? '';
+  const named = !SAYS_NO_FORM.test(audio) && !SOME_SIGN.test(audio);
+  return named || !SAYS_NO_FORM.test(row.submitted_in_portal ?? '') || !SAYS_NO_FORM.test(row.confirmation_emailed ?? '') || SAYS_FORM_SENT.test(row.confirmation_form_signed ?? '');
+}
+
 export function parseInterviews(text: string, now: Date): Interviews {
   const table = parseCsv(text);
   const missing = missingColumns(table, COLUMNS);
@@ -285,6 +299,7 @@ export function parseInterviews(text: string, now: Date): Interviews {
         written,
         email: (row.official_email ?? '').trim(),
         formSent: SAYS_FORM_SENT.test(row.confirmation_emailed ?? '') || SAYS_FORM_SENT.test(row.confirmation_form_signed ?? ''),
+        tookPlace: showsTheCall(row),
       };
     });
 
@@ -557,6 +572,18 @@ function callsOfSlots(slots: InterviewSlot[], calls: CallOf[]): Map<InterviewSlo
     if (maybe.length > 0) out.set(slot, { own: [], contested: false, sure: false, maybe, standIn });
   }
   return out;
+}
+
+/**
+ * Rows whose person did not come: no interview took place, so the slot is free again, whatever its
+ * date says. The autopilot empties the date itself when it logs the call. One that is in the portal
+ * stays. Never changes what it is given.
+ */
+export function freeMissed(interviews: Interviews, missed: ReadonlySet<InterviewSlot>, now: Date): Interviews {
+  const free = (slot: InterviewSlot): boolean => missed.has(slot) && slot.state !== 'submitted' && slot.state !== 'empty';
+  if (!interviews.slots.some(free)) return interviews;
+  const slots = interviews.slots.map((slot) => (free(slot) ? { ...slot, state: 'empty' as const } : slot));
+  return { progress: recount(interviews.progress, slots, interviews.progress.submitted, now), slots };
 }
 
 /**

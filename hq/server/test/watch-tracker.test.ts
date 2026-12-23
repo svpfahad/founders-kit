@@ -11,7 +11,7 @@ installControls();
 
 const { Hub, startWatching } = await import('../src/events.ts');
 const { gather } = await import('../src/screens.ts');
-const { askForm } = await import('../src/control.ts');
+const { askForm, askMissed } = await import('../src/control.ts');
 const { formRows } = await import('../src/forms.ts');
 const { parseInterviews } = await import('../src/readers/interviews.ts');
 const { riyadhDate } = await import('../src/lib/time.ts');
@@ -42,6 +42,25 @@ it('takes a click back when its row gets another person, although no window asks
     row('Mr. Zed Otto', 5);
     await wait(900);
     assert.equal(idsIn(controlText(), 'f').length, 0);
+  } finally {
+    stop();
+  }
+});
+
+it('takes a click on "Didn\'t come" back the same way', async () => {
+  row('Dr. Ingrid Solberg', 60);
+  gather();
+  const shown = must([...formRows(parseInterviews(fs.readFileSync(TRACKER, 'utf8'), new Date()).slots).values()].find((r) => r.no === '11'));
+  askMissed(shown, new Date());
+  assert.equal(idsIn(controlText(), 'm').length, 1);
+
+  const stop = startWatching(new Hub(), 50);
+  try {
+    await wait(400);
+    assert.equal(idsIn(controlText(), 'm').length, 1, 'nothing changed yet');
+    row('Mr. Zed Otto', 5);
+    await wait(900);
+    assert.equal(idsIn(controlText(), 'm').length, 0);
   } finally {
     stop();
   }

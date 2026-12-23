@@ -1,0 +1,10 @@
+{
+  "callDays": {{json calls.days}},
+  "callMinutes": {{calls.minutes}},
+  "dueDate": "{{programme.dueDate}}",
+  "interviewsNeeded": {{programme.interviewsNeeded}},
+  "writtenAnswers": {{json programme.writtenAnswers}},
+  "emailsPerRun": {{limits.emailsPerRun}},
+  "minutesBetweenRuns": {{minutesBetweenRuns}},
+  "neverWriteTo": {{json neverWriteTo}}
+}

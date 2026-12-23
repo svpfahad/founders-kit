@@ -17,6 +17,7 @@ It does:
 It does not:
 
 - read or write LinkedIn or WhatsApp;
+- look into Spam: it reads only the inbox. The autopilot looks into Gmail's Spam in every full run;
 - find new people, or hold a call;
 - run while your Mac is asleep or switched off;
 - promise that every answer is right. You answer for what goes out in your name.

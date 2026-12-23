@@ -531,6 +531,14 @@ export function describeTimetable(cron) {
   return words;
 }
 
+/** The longest wait between two runs of one day, in minutes; with one run a day, a whole day. Null when it is not a timetable. */
+export function minutesBetweenRuns(cron) {
+  const read = readTimetable(cron);
+  if (!read) return null;
+  const { times } = read;
+  return times.length === 1 ? 24 * 60 : Math.max(...times.slice(1).map((time, i) => time - times[i]));
+}
+
 /* ------------------------------------------------------------------ */
 /* The checks                                                          */
 /* ------------------------------------------------------------------ */

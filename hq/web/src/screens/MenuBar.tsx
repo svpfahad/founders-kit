@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Badge } from '../../../shared/types.ts';
 import { apState, autopilotNote } from '../components/autopilot.tsx';
-import { FormStep } from '../components/forms.tsx';
+import { FormStep, newestToDo, rowMark } from '../components/forms.tsx';
 import { LoadError, Loading } from '../components/ui.tsx';
 import * as actions from '../lib/actions.ts';
 import { apDot, apRed } from '../lib/autopilot.ts';
@@ -82,13 +82,17 @@ function Panel({ b, now }: { b: Badge; now: number }) {
             After your call
           </h2>
           <ul className="mb-forms">
-            {forms.map((f, i) => (
-              <li key={`${f.no} ${f.date} ${f.who}`} className="mb-form">
+            {forms.map((f) => (
+              <li key={`${f.no} ${f.date} ${f.who}`} className={f.offers.length > 1 ? 'mb-form is-two' : 'mb-form'}>
                 <span className="mini-text">
                   <span className="mini-title">{f.person}</span>
-                  <span className="mini-sub">{f.state === 'asked' ? `Asked ${hhmm(f.askedAt)}` : f.state === 'yours' ? 'Read the draft, then press Submit' : f.organisation}</span>
+                  <span className="mini-sub" id={`row-${rowMark(f)}`}>
+                    {f.clicked === 'missed' ? 'Didn’t come' : f.state === 'asked' ? `Asked ${hhmm(f.askedAt)}` : f.state === 'yours' ? 'Read the draft, then press Submit' : f.organisation}
+                  </span>
                 </span>
-                <FormStep form={f} primary={i === 0} />
+                <span className="mb-form-step">
+                  <FormStep form={f} primary={f === newestToDo(forms)} />
+                </span>
               </li>
             ))}
           </ul>

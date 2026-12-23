@@ -9,12 +9,12 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { setCookie } from 'hono/cookie';
 import { streamSSE } from 'hono/streaming';
-import type { ChannelId, ChatDetail, ChatsData, Meta, PauseMode } from '../../shared/types.ts';
+import type { CallClick, ChannelId, ChatDetail, ChatsData, Meta, PauseMode } from '../../shared/types.ts';
 import { HQ_COOKIE } from '../../shared/types.ts';
 import { guard, HELLO_PATH, helloProof, plainError, secureHeaders } from './auth.ts';
 import { readChat } from './chats.ts';
 import { DEV, PATHS, STAGE02, VERSION, WEB_DIST } from './config.ts';
-import { addNote, addTick, askForm, CHANNEL_IDS, controlsInstalled, keepsStep, neverStarted, NOT_STARTED, pauseAutopilot, readsAsAnswer, resumeAutopilot, setChannel, undoForm } from './control.ts';
+import { addNote, addTick, askForm, askMissed, CHANNEL_IDS, controlsInstalled, keepsStep, neverStarted, NOT_STARTED, pauseAutopilot, readsAsAnswer, resumeAutopilot, setChannel, undoForm, undoMissed } from './control.ts';
 import { audit, cleanSettings, closeDb, dismiss, isDamaged, markUpdatesSeen, saveSettings } from './db.ts';
 import { macAnswersWithin } from './lib/access.ts';
 import { openApp } from './lib/open.ts';
@@ -345,7 +345,8 @@ export function createApp(options: AppOptions): Hono {
   const needControls = (c: { json: (body: unknown, status: 409) => Response }): Response | null =>
     controlsInstalled() ? null : c.json(plainError('not_ready', NOT_READY.autopilot), 409);
 
-  app.post('/api/interviews/:id/form', async (c) => {
+  /** "Send the form" (or "Prepare the entry") or "Didn't come" for one call, and Undo. */
+  const callClick = (kind: CallClick) => async (c: Context) => {
     // Read first: from here to the end nothing waits, so a double click finds the first one done.
     const body = (await c.req.json().catch(() => null)) as { date?: unknown; who?: unknown; send?: unknown } | null;
     const blocked = needControls(c);
@@ -355,33 +356,40 @@ export function createApp(options: AppOptions): Hono {
     }
     const bundle = gather();
     const form = formsOf(bundle, engineSummary(bundle)).find((item) => item.no === c.req.param('id'));
-    if (!form) return c.json(plainError('no_form', 'That interview has nothing left to send from here.'), 404);
+    const gone = kind === 'form' ? 'That interview has nothing left to send from here.' : 'HQ cannot mark that call as missed any more.';
+    if (!form) return c.json(plainError('no_form', gone), 404);
     // The row's number may hold somebody else by now: the click is for the person the founder saw.
     if (form.date !== body.date || form.who !== body.who) {
       options.hub.changed(['home']);
       return c.json(plainError('changed', 'The interview tracker changed while this was on your screen. Look again, then click.'), 409);
     }
-    if (body.send ? form.state !== 'ready' : form.state !== 'asked') {
+    if (body.send && form.state === 'ready' && !form.offers.includes(kind)) return c.json(plainError('no_form', gone), 404);
+    if (body.send ? form.state !== 'ready' : form.state !== 'asked' || form.clicked !== kind) {
       options.hub.changed(['home']);
       const late = !body.send
         ? 'The autopilot has already started on this one.'
         : form.state === 'yours'
           ? 'The draft waits for you in the portal. Read it there and press Submit.'
-          : form.step === 'prepare'
-            ? 'The autopilot has this one already.'
-            : 'This form is already on its way.';
+          : form.clicked === 'missed'
+            ? 'You already said that they did not come.'
+            : form.step === 'prepare'
+              ? 'The autopilot has this one already.'
+              : 'This form is already on its way.';
       return c.json(plainError('too_late', late), 409);
     }
+    const row = { no: form.no, date: form.date, who: form.who, since: form.start };
     try {
-      if (body.send) askForm(form);
-      else undoForm(form);
+      if (kind === 'form') (body.send ? askForm : undoForm)(row);
+      else (body.send ? askMissed : undoMissed)(row);
     } catch (error) {
       if (error instanceof SourceError) return c.json(plainError('not_sent', error.plain), 409);
       throw error;
     }
-    options.hub.changed(['home']);
+    options.hub.changed(['home', 'outreach']);
     return c.json(buildHome(gather()));
-  });
+  };
+  app.post('/api/interviews/:id/form', callClick('form'));
+  app.post('/api/interviews/:id/missed', callClick('missed'));
 
   app.post('/api/autopilot/pause', async (c) => {
     const mode = ((await c.req.json().catch(() => null)) as { mode?: unknown } | null)?.mode;

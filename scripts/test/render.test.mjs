@@ -433,7 +433,7 @@ describe('the control file', () => {
     assert.match(text, /Last change: 2026-12-23 00:05 Riyadh\./);
     assert.deepEqual(
       text.split('\n').filter((line) => line.startsWith('## ')),
-      ['## Channels', '## Notes from the founder', '## Answers the founder clicked', '## Calls the founder says are over', '## Entries the founder ticked as done'],
+      ['## Channels', '## Notes from the founder', '## Answers the founder clicked', '## Calls the founder says are over', '## Calls where the person did not come', '## Entries the founder ticked as done'],
     );
   });
 
@@ -520,6 +520,19 @@ describe('the real kit', () => {
     });
   }
 
+  it('the setup skill and CLAUDE.md name every file of the .kit folder, so that a missing one is noticed', { skip }, () => {
+    const home = scratch('home');
+    const { files } = renderAll({ config: settings(home), kitRoot: KIT, home });
+    const made = files.filter((f) => path.basename(path.dirname(f.path)) === '.kit').map((f) => path.basename(f.path));
+    assert.ok(made.length > 10, made.join(', '));
+    const lists = (file, line) => fs.readFileSync(path.join(KIT, file), 'utf8').split('\n').filter((l) => line.test(l));
+    const skill = lists('.claude/skills/setup-kit/SKILL.md', /`new-people\.md`/);
+    assert.equal(skill.length, 3);
+    for (const line of [...skill, ...lists('CLAUDE.md', /`\.kit\/new-people\.md`/)]) {
+      for (const name of made) assert.ok(line.includes(name), `${name} is missing in: ${line.slice(0, 80)}...`);
+    }
+  });
+
   it('interviews in writing: off, only their own file names them; on, every step points to parts that exist', { skip }, () => {
     const rendered = (change) => {
       const home = scratch('home');
@@ -545,10 +558,15 @@ describe('the real kit', () => {
       assert.match(main, /new-people\.md, written-answers\.md, and find-people\.md for helpers/);
       assert.match(main, /Can't do a call or finds it hard[^\n]*open \.kit\/written-answers\.md now/);
       assert.doesNotMatch(main, /still ask for the 15 minutes/);
-      for (const list of [/^Warm leads: .*questions or founder_follows\.$/m, /^For people who never answered.*questions or founder_follows\./m]) assert.match(main, list, 'whoever has questions gets no nudge');
+      // Who is due is worked out by whats-due.py, with tests of its own. The text still names whom a run may never nudge.
+      assert.match(main, /Nobody else gets a nudge or follow-up, and never someone with a call ahead, declined, bounced, do_not_contact or founder_follows\./, 'only the script says who is due, and it leaves out everyone with open questions');
       assert.match(on['after-call.md'], /- `format` starts with "written": there was no call\./);
       assert.match(on['after-call.md'], /not for an interview in writing unless part 6 of \.kit\/written-answers\.md says so/);
       assert.match(on['written-answers.md'], /THE CONFIRMATION FORM confirms a call, and there was none\. So send no form and mention none, unless that line or note says/);
+      // The notes go into the portal: an illness or a family matter is no reason to name there.
+      assert.match(on['written-answers.md'], /no call: <their reason in two or three words[^>]*a private one, such as an illness or the family, is only 'not possible'>/);
+      assert.match(on['written-answers.md'], /no call: <the reason as in the row, never a private one>\./);
+      assert.doesNotMatch(on['written-answers.md'], /<their reason>/);
       const rules = on['written-answers.md'];
       assert.match(rules, /by points 1 to 4 of part D of \.kit\/after-call\.md and nothing after them[^\n]*NEVER PRESS SUBMIT for an interview in writing/);
       // Point 5 of part D is where a call is submitted, so it must never be among them.
@@ -566,6 +584,119 @@ describe('the real kit', () => {
       assert.match(main, /The confirmation form follows in the next full run, for an interview in writing only if part 6 of \.kit\/written-answers\.md says so\./);
       assert.match(rules, /it has the first questions[^\n]*The further questions and all answers are in the thread\./, 'the second round belongs in the files too');
       assert.match(on['written-answers.md'], /My supervisors and I may read them, and I use an AI assistant to write them up/);
+    }
+  });
+
+  /** The rendered texts of a made-up founder, by file name. */
+  const texts = (change = () => {}) => {
+    const home = scratch('home');
+    const config = settings(home, change);
+    const { files } = renderAll({ config, kitRoot: KIT, home });
+    const byName = Object.fromEntries(files.filter((f) => f.path.endsWith('.md')).map((f) => [path.basename(f.path), String(f.content)]));
+    return { byName, main: byName['autopilot-SKILL.md'], config, home };
+  };
+  const switchedOn = (c) => {
+    c.programme.writtenAnswers = true;
+    c.email.sendFromUniversity = true;
+    c.afterCall = { portalSubmit: 'autopilot', transcripts: 'wispr-flow' };
+  };
+
+  it('keeps the main text short: at most 33,500 characters with the example\'s switches', { skip }, () => {
+    const { main, config, home } = texts();
+    const usual = '/Users/noura/FounderProject/stage-02-customer-discovery';
+    const length = main.replaceAll(config.outreachFolder, usual).replaceAll(home, '/Users/noura').length;
+    assert.ok(length <= 33_500, `${length} characters: move a detail that only some runs need into a file of its own`);
+  });
+
+  it('every part a text points to is there', { skip }, () => {
+    for (const change of [() => {}, switchedOn, (c) => (c.hq = false)]) {
+      const { byName } = texts(change);
+      for (const [name, text] of Object.entries(byName)) {
+        for (const [, file] of text.matchAll(/\.kit\/([a-z-]+\.md)\b/g)) assert.ok(byName[file], `${name} points to ${file}`);
+        for (const [, part] of text.matchAll(/[Pp]art (\d) (?:still has something|says)/g)) if (name === 'whats-due.md') assert.match(text, new RegExp(`^## ${part}\\. `, 'm'));
+        for (const [, part] of (name === 'no-show.md' ? text : '').matchAll(/(?:go on with|only|LATER RUNS in) part (\d)/g)) assert.match(text, new RegExp(`^## ${part}\\. `, 'm'));
+      }
+      for (const name of ['no-show.md', 'whats-due.md', 'whatsapp.md']) assert.ok(byName['autopilot-SKILL.md'].includes(`.kit/${name}`) || byName['autopilot-SKILL.md'].includes(` ${name},`), name);
+    }
+  });
+
+  it('looks into Spam in a full run, with the search that finds it', { skip }, () => {
+    const { main, config } = texts();
+    const line = main.split('\n').find((l) => l.startsWith("- Gmail's Spam"));
+    assert.ok(line.includes(`\`in:spam newer_than:7d {"${config.email.subjectMarker}" "Interview confirmation form"}\`, never with after:`), line);
+    assert.match(line, /^- Gmail's Spam, in a full run: .*click "Report not spam" and treat it as new.*Gmail calls it dangerous: don't touch it, TELL /);
+    assert.match(main, /don't archive, delete, label or mark anything, except a real reply in Spam \(step 2\)/);
+    assert.doesNotMatch(main, /Junk Email/);
+    assert.match(texts(switchedOn).main, /^- Outlook inbox: .*In a full run also Junk Email \(https:\/\/outlook\.cloud\.microsoft\/mail\/junkemail\)/m);
+  });
+
+  it('asks the script who is due: reminders before calls in every run, the rest in a full run', { skip }, () => {
+    for (const change of [() => {}, switchedOn, (c) => (c.hq = false)]) {
+      const { main, config, byName } = texts(change);
+      const command = `python3 -I "${config.outreachFolder}/.kit/whats-due.py"`;
+      const step = (number) => new RegExp(`^### ${number}\\. [^]*?(?=^### ${number + 1}\\. )`, 'm').exec(main)[0];
+      assert.ok(step(2).startsWith('### 2. REPLIES (every run)'));
+      assert.ok(step(2).split('\n')[1].startsWith(`Before you send anything, run \`${command} calls\`.`), 'the reminders come before any other message');
+      assert.ok(step(5).startsWith(`### 5. WHAT IS DUE (full run)\nRun \`${command}\`.`));
+      assert.equal(main.split('whats-due.py"').length - 1, 2, 'no other command');
+      // Whatever the script prints that is not "nothing", its rules are opened: a mistake in a list must not go unseen.
+      assert.match(step(2).split('\n')[1], /It prints a call, CHECK or an error: open \.kit\/whats-due\.md now\./);
+      assert.match(step(5), /It prints a job, CHECK or an error: open \.kit\/whats-due\.md now\./);
+      assert.match(byName['whats-due.md'], /^- A line "CHECK: \.\.\.": put that row right, in a quick run too,/m);
+      assert.match(byName['whats-due.md'], /prints an error or does not run: send no message of this kind/);
+      // The founder may have moved the event, and only a full run compares the calendar with the list.
+      assert.match(byName['whats-due.md'], /First look at the call's own event in the calendar \(CALENDAR CHECK\)[^\n]*no event, or its guest answered no: never send the old time\./);
+      // Whatever keeps the reminder back is asked, and without HQ the run itself corrects a call that was moved.
+      assert.match(byName['whats-due.md'], /It didn't: leave the job, and TELL [^\n]*"Does the call with <name> at <time> stand\?"/);
+      assert.match(texts((c) => (c.hq = false)).byName['whats-due.md'], /organised by \S+@\S+, and has the row's official_email among its guests[^\n]*correct date_riyadh and time_riyadh in bookings\.csv and interview_date in the tracker row\. The row changed/);
+      // "Go on with (name)" has to win over the older line, and in every list.
+      assert.match(byName['whats-due.md'], /answers this person, and no newer line there says to go on with them: add `; founder_follows <date>`/);
+      assert.match(main, /says go on: take it out of all lists\./);
+      assert.match(byName['whats-due.md'], /note `cancelled` first \(BOOKING changes the row, and the id goes with it\), then do BOOKING/);
+      assert.match(byName['whats-due.md'], /The list says "last chance" for it: TELL /, 'the words the script prints');
+      assert.match(byName['whats-due.md'], /never on WhatsApp/);
+    }
+  });
+
+  it('a click on "Didn\'t come" opens the rules for it, and only the founder can say that somebody did not come', { skip }, () => {
+    const { main, byName } = texts();
+    assert.match(main, /^ {3}- "## Calls where the person did not come", `- \[m-xxxxxx\] date: row NN, interview_date YYYY-MM-DD`: .*Open \.kit\/no-show\.md now and follow it for that row, in a quick run too\./m);
+    assert.match(main, /applied: the n- and d- ids you carried out in this run and the f- and m- ids you took on/);
+    assert.match(main, /failed: the f- and m- ids that \.kit\/after-call\.md, \.kit\/no-show\.md or point 3 puts there/);
+    const rules = byName['no-show.md'];
+    assert.match(rules, /Only \S+ can say it: never conclude it yourself/);
+    assert.match(rules, /`The call did not happen: <name> did not join on Tue 9 Mar 11:00 Riyadh \([^)]+, 9 Mar 2027\)\.`/, 'HQ reads this sentence');
+    assert.match(rules, /`founder_follows` in their status, in prospects\.csv or whatsapp-log\.csv: TELL [^\n]*and send nothing\./);
+    assert.match(rules, /counts only for the day and time it names/);
+    // Moved in the calendar only: the sentence in the notes must name the time of the call that nobody came to.
+    assert.match(rules, /may have moved it only there\. It is still ahead: a new time is agreed already\. It has begun: put its day and time into date_riyadh and time_riyadh first\./);
+    // A run that died after it emptied the day must not make the next one refuse the row.
+    assert.match(rules, /^An item "No-show row NN" for this call stands under "Do first" already: leave out parts 1 and 2 and go by LATER RUNS in part 7/m);
+    assert.match(rules, /- Two days after the click or note: delete the item, add `; founder_follows <date>` to the status, and TELL /, 'or the list has them written to on the same day');
+    assert.match(main, /Somebody missed a call, or came after all: open \.kit\/no-show\.md now\./, 'the way to part 8');
+    assert.match(rules, /says that they came after all: only part 8 counts\./);
+    assert.match(byName['after-call.md'], /Stop too when the row stands under "## Calls where the person did not come" there/);
+    assert.doesNotMatch(texts((c) => (c.hq = false)).byName['after-call.md'], /Calls where the person did not come/);
+    assert.match(byName['after-call.md'], /Such words count only for the day and time they name/);
+    // Without HQ there is no click, no feed and no control file that HQ writes.
+    const without = texts((c) => (c.hq = false)).byName['no-show.md'];
+    assert.doesNotMatch(without, /HQ|click on|applied|failed|feed/);
+  });
+
+  it('takes private talk out before anything is written, and never touches the founder\'s own file', { skip }, () => {
+    for (const [transcripts, portalSubmit] of [['manual', 'founder'], ['wispr-flow', 'autopilot']]) {
+      const text = texts((c) => (c.afterCall = { portalSubmit, transcripts })).byName['after-call.md'];
+      const part = (letter, next) => text.slice(text.indexOf(`\n## ${letter}. `), text.indexOf(`\n## ${next}. `));
+      assert.match(part('C', 'D'), /TAKE OUT PRIVATE TALK, before you write any file\./);
+      assert.ok(part('C', 'D').indexOf('TAKE OUT PRIVATE TALK') < part('C', 'D').indexOf('<NN>-transcript.md'));
+      assert.match(part('C', 'D'), /Never take something out because it makes the interview look weak/);
+      // Both people's private details go, and a yes to recording or a referral stays wherever it was said.
+      assert.match(part('C', 'D'), /private details about either of the two or their families[^\n]*unless the interview is about exactly that\./);
+      assert.match(part('C', 'D'), /Everything else stays, word for word, also before the greeting and after the goodbye:/);
+      assert.match(part('D', 'E'), /the whole cleaned transcript/);
+      const last = part('D', 'E').indexOf('once more only for private talk');
+      assert.ok(last > 0 && last < part('D', 'E').search(portalSubmit === 'autopilot' ? /Then click Submit once/ : /Then STOP/), 'a last look before the founder or the portal gets it');
+      assert.equal(/never write over it: yours is <NN>-transcript-cleaned\.md then/.test(text), transcripts === 'manual');
     }
   });
 

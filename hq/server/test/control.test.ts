@@ -1,7 +1,7 @@
 import './helpers/env-copy.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ANSWERS_NOTE, entryLabel, FORMS_NOTE, oneLine, parseAcks, renderControl } from '../src/control.ts';
+import { ANSWERS_NOTE, entryLabel, FORMS_NOTE, MISSES_NOTE, oneLine, parseAcks, renderControl } from '../src/control.ts';
 import { must } from './helpers/util.ts';
 
 type Stored = Parameters<typeof renderControl>[0];
@@ -19,6 +19,7 @@ function stored(change: Partial<Stored> = {}): Stored {
     notes: [],
     ticks: [],
     forms: [],
+    misses: [],
     ...change,
   };
 }
@@ -54,6 +55,10 @@ describe('renderControl', () => {
         '',
         '## Calls the founder says are over',
         FORMS_NOTE,
+        '- none',
+        '',
+        '## Calls where the person did not come',
+        MISSES_NOTE,
         '- none',
         '',
         '## Entries the founder ticked as done',
@@ -97,7 +102,27 @@ describe('renderControl', () => {
       }),
       NOW,
     );
-    assert.ok(text.includes(`\n## Calls the founder says are over\n${FORMS_NOTE}\n- [f-aaaaaa] 2026-12-20 19:30: row 05, interview_date 2026-12-20\n\n## Entries`));
+    assert.ok(text.includes(`\n## Calls the founder says are over\n${FORMS_NOTE}\n- [f-aaaaaa] 2026-12-20 19:30: row 05, interview_date 2026-12-20\n\n## Calls where`));
+  });
+
+  it('lists a call nobody came to under a heading of its own, never among the calls that took place', () => {
+    const click = { no: '05', date: '2026-12-20', who: 'a-b', at: '2026-12-20T16:30:00.000Z', readAt: null, undoneAt: null, refusedAt: null, droppedAt: null };
+    const text = renderControl(
+      stored({
+        forms: [{ ...click, id: 'f-aaaaaa', no: '04' }],
+        misses: [
+          { ...click, id: 'm-aaaaaa' },
+          { ...click, id: 'm-bbbbbb', no: '06', readAt: '2026-12-20T16:40:00.000Z' },
+          { ...click, id: 'm-cccccc', no: '07', undoneAt: '2026-12-20T16:40:00.000Z' },
+          { ...click, id: 'm-dddddd', no: '08', refusedAt: '2026-12-20T16:40:00.000Z' },
+          { ...click, id: 'm-eeeeee', no: '09', droppedAt: '2026-12-20T16:40:00.000Z' },
+        ],
+      }),
+      NOW,
+    );
+    assert.ok(text.includes(`${FORMS_NOTE}\n- [f-aaaaaa] 2026-12-20 19:30: row 04, interview_date 2026-12-20\n\n## Calls where the person did not come\n${MISSES_NOTE}\n- [m-aaaaaa] 2026-12-20 19:30: row 05, interview_date 2026-12-20\n\n## Entries`));
+    assert.match(MISSES_NOTE, /did not come/);
+    assert.doesNotMatch(MISSES_NOTE, /took place/);
   });
 
   it('ends with one line break', () => {
@@ -170,7 +195,7 @@ describe('renderControl', () => {
     const note = oneLine('line one\n## A heading\n- an item', 600);
     const text = renderControl(stored({ notes: [{ id: 'n-aaaaaa', text: note, sentAt: '2026-12-20T16:45:00.000Z' }] }), NOW);
     const lines = text.split('\n');
-    assert.equal(lines.filter((l) => l.startsWith('#')).length, 6);
+    assert.equal(lines.filter((l) => l.startsWith('#')).length, 7);
     assert.equal(lines.filter((l) => l.startsWith('- [')).length, 1);
   });
 });
@@ -323,6 +348,12 @@ describe('parseAcks', () => {
     assert.deepEqual(a.channels, { linkedin: true, email: true, whatsapp: false });
     assert.deepEqual([...a.applied].sort(), ['d-91bc22', 'n-7f3a11']);
     assert.deepEqual([...a.failed], ['d-bbbbbb']);
+  });
+
+  it('reads the ids of all four kinds: notes, ticks, calls that are over, and calls nobody came to', () => {
+    const a = must(parseAcks('- 2026-12-20 21:15 | state=running | applied=n-111111,d-222222,f-333333,m-444444 | failed=f-555555,m-666666')[0]);
+    assert.deepEqual([...a.applied].sort(), ['d-222222', 'f-333333', 'm-444444', 'n-111111']);
+    assert.deepEqual([...a.failed].sort(), ['f-555555', 'm-666666']);
   });
 
   it('reads running, on and unknown states', () => {

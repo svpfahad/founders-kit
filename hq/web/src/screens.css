@@ -77,9 +77,23 @@
 }
 .hero-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--s2);
+  /* Three buttons fit on one line. A site named by its whole address goes on a line of its own, and the name keeps its room. */
+  max-width: 352px;
   padding-top: 4px;
+}
+.hero-actions .btn {
+  max-width: 100%;
+  padding-block: 5px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* It joins the other two while the call runs. On their left, so that neither moves under the mouse. */
+.hero-actions .hero-missed {
+  order: -1;
 }
 .hero.is-empty {
   display: block;
@@ -208,6 +222,11 @@ button.need-text.is-cut:hover .need-title {
 .need-actions .text-btn {
   margin: 0;
 }
+/* After your call: "Send the form" stands at the outer end, so it keeps its place when "Didn't come" joins it. */
+.need-actions.is-step {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
 .need.is-engine .need-title {
   color: var(--red);
 }
@@ -256,6 +275,9 @@ button.need-text.is-cut:hover .need-title {
     max-width: calc(100% - var(--need-indent));
     justify-content: flex-start;
     margin-inline-start: var(--need-indent);
+  }
+  .need-actions.is-step {
+    flex-direction: row;
   }
 }
 
@@ -1950,6 +1972,23 @@ body.is-menubar {
 }
 .mb-form .text-btn {
   margin: 0;
+}
+.mb-form-step {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s1);
+}
+/* Two buttons take more than half of the panel: they go under the name. */
+.mb-form.is-two {
+  flex-wrap: wrap;
+  row-gap: var(--s2);
+}
+.mb-form.is-two .mini-text {
+  flex-basis: 100%;
+}
+.mb-form.is-two + .mb-form {
+  margin-top: var(--s1);
 }
 .mb-need {
   display: flex;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as actions from '../lib/actions.ts';
-import { formButton } from './forms.tsx';
+import { formButton, newestToSend } from './forms.tsx';
 import { isWebLink, joinSite, openBrief, openUrl } from '../lib/mac.ts';
 import { go } from '../lib/route.ts';
 import { openSetup } from '../setup/store.ts';
@@ -45,8 +45,8 @@ function useCommands(): Command[] {
     }
     list.push({ id: 'go-outreach', label: 'Go to Outreach', group: 'Go to', run: () => go('outreach') });
     // Never the first one: opening the bar and pressing Enter must not send anything to anyone.
-    const form = home?.forms.find((f) => f.state === 'ready');
-    if (form) list.push({ id: 'form', label: formButton(form).label, group: 'Call', run: () => void actions.callForm(form, true) });
+    const form = home && newestToSend(home.forms);
+    if (form) list.push({ id: 'form', label: formButton(form).label, group: 'Call', run: () => void actions.callClick(form, 'form', true) });
     if (ap && ap.controllable && ap.enabled && !ap.paused) {
       list.push({ id: 'pause-morning', label: `Pause autopilot ${morning}`, group: 'Autopilot', run: () => void actions.pause('morning') });
       list.push({ id: 'pause-open', label: 'Pause autopilot until I resume', group: 'Autopilot', run: () => void actions.pause('open') });

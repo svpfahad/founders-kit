@@ -4,7 +4,7 @@ import { PATHS, STAGE02 } from '../config.ts';
 import { Cache, listDir, readText, shortId, signature, SourceError } from '../lib/files.ts';
 import { missingColumns, parseCsv } from '../lib/csv.ts';
 import { findLink, firstSentence, slug } from '../lib/text.ts';
-import { isoOrNull, riyadhToDate } from '../lib/time.ts';
+import { isoOrNull, MONTH_NAMES, riyadhClock, riyadhDate, riyadhToDate } from '../lib/time.ts';
 
 export interface Brief {
   /** File name without its ending. Also the id in /api/briefs/:id. */
@@ -67,6 +67,8 @@ export interface Booking {
   row: number;
   /** The person's official email as written in the file, or "". Used only to match calendar events. */
   email: string;
+  /** The notes as written in the file, or "". Read once more when the calendar has another time for the call. */
+  notes: string;
 }
 
 /** The other person's local time, left out when it is the founder's own clock (Riyadh, UTC+3). */
@@ -80,6 +82,28 @@ export function otherClock(cell: string): string {
 
 /** "Tentative", unless the words before it take it back ("not tentative any more"). */
 const TENTATIVE = /(?<!\b(?:not|no longer|isn't|is not|was)\s+)\btentative\b/i;
+
+/**
+ * What the autopilot writes into the notes when nobody came: "The call did not happen: Ada Moss did
+ * not join on Wed 23 Dec 10:00 Riyadh". The day and the time are part of it, because a booking keeps
+ * this note when it gets a new time in the same row.
+ */
+const MISSED = new RegExp(
+  String.raw`\bcall did not happen\b[^;|\n]{0,140}?\bdid not (?:join|come|show up)(?: on| at)?\s+(?:[a-z]{3,9},?\s+)?(\d{1,2})\s+(${MONTH_NAMES.join('|')})[a-z]*(?:\s+(\d{4}))?(?:,|\s+at)?\s+(\d{1,2}:\d{2})\b`,
+  'gi',
+);
+
+/** The notes say that nobody came to the call of exactly this day and time. */
+export function saysMissed(notes: string, start: Date): boolean {
+  const [year, month, day] = riyadhDate(start).split('-').map(Number);
+  return [...notes.matchAll(MISSED)].some(
+    ([, on, name, inYear, at]) =>
+      Number(on) === day &&
+      MONTH_NAMES.findIndex((short) => short.toLowerCase() === name?.toLowerCase()) + 1 === month &&
+      (inYear === undefined || Number(inYear) === year) &&
+      at?.padStart(5, '0') === riyadhClock(start),
+  );
+}
 
 const COLUMNS = ['person', 'organisation', 'date_riyadh', 'time_riyadh', 'meeting_link', 'notes'] as const;
 
@@ -125,7 +149,8 @@ export function parseBookings(text: string, briefs: Brief[], now: Date): Booking
       const start = riyadhToDate(date, row.time_riyadh ?? '');
       const { join, backup } = joinTargets(row.meeting_link ?? '');
       const notes = row.notes ?? '';
-      const status: Call['status'] = !start ? 'unscheduled' : start.getTime() + callMs < now.getTime() ? 'past' : 'upcoming';
+      const missed = start !== null && start.getTime() <= now.getTime() && saysMissed(notes, start);
+      const status: Call['status'] = !start ? 'unscheduled' : missed || start.getTime() + callMs < now.getTime() ? 'past' : 'upcoming';
       const call: Call = {
         id: nth === 1 ? shortId(...idParts) : shortId(...idParts, String(nth)),
         person,
@@ -144,8 +169,9 @@ export function parseBookings(text: string, briefs: Brief[], now: Date): Booking
         source: 'bookings',
         calendarNote: '',
         calendarFlag: '',
+        ...(missed ? { missed } : {}),
       };
-      return { call, start, row: index, email: row.official_email ?? '' };
+      return { call, start, row: index, email: row.official_email ?? '', notes };
     });
 }
 

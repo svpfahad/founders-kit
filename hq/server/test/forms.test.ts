@@ -2,10 +2,10 @@ import './helpers/env.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { FormClick } from '../src/control.ts';
-import { callForms, formRows, type FormsInput } from '../src/forms.ts';
+import { callForms, formRows, missedCalls, missRows, type FormsInput } from '../src/forms.ts';
 import { shortId } from '../src/lib/files.ts';
 import { parseBookings } from '../src/readers/bookings.ts';
-import { parseInterviews } from '../src/readers/interviews.ts';
+import { freeMissed, parseInterviews, settleToday } from '../src/readers/interviews.ts';
 import { must } from './helpers/util.ts';
 
 const NOW = new Date('2026-12-22T09:00:00Z'); // Tue 22 Dec, 12:00 in Riyadh
@@ -28,26 +28,35 @@ interface Row {
   email?: string;
   notes?: string;
   audio?: string;
+  /** What the notes of the booking say. */
+  booking?: string;
   signed?: string;
   emailed?: string;
   portal?: string;
 }
 
-function forms(rows: Row[], change: Partial<Omit<FormsInput, 'slots' | 'bookings'>> = {}) {
-  const now = change.now ?? NOW;
+/** The two files as they would be with these rows. */
+function files(rows: Row[], now = NOW) {
   const quote = (cell = '') => (/[",]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell);
   const { slots } = parseInterviews(
     [HEAD, ...rows.map((r) => [r.no, r.name, 'Org', '', '', '', r.date, r.format, '', r.email, '', r.audio, r.signed, r.emailed, r.portal, r.notes].map(quote).join(','))].join('\n'),
     now,
   );
-  const booked = rows.filter((r) => r.time).map((r) => [r.name, 'Org', 'A', r.bookedFor ?? r.date, r.time, '', '', r.email, '', ''].map(quote).join(','));
-  const bookings = parseBookings([BOOK, ...booked].join('\n'), [], now);
-  return callForms({ now, clicks: [], autopilot: { enabled: true, paused: null, nextRunAt: NEXT_RUN }, engineOn: true, emailOn: true, autopilotSubmits: true, ...change, slots, bookings });
+  const booked = rows.filter((r) => r.time).map((r) => [r.name, 'Org', 'A', r.bookedFor ?? r.date, r.time, '', '', r.email, '', r.booking].map(quote).join(','));
+  return { slots, bookings: parseBookings([BOOK, ...booked].join('\n'), [], now) };
+}
+
+const REST = { clicks: [], misses: [], takesForms: true, takesMisses: true, autopilot: { enabled: true, paused: null, nextRunAt: NEXT_RUN }, engineOn: true, emailOn: true, linkedinOn: true, autopilotSubmits: true, newTimes: () => 'autopilot' as const };
+function forms(rows: Row[], change: Partial<Omit<FormsInput, 'slots' | 'bookings'>> = {}) {
+  const now = change.now ?? NOW;
+  return callForms({ now, ...REST, ...change, ...files(rows, now) });
 }
 
 const who = (name: string, email = '') => `${shortId('form-person', name)}-${shortId('form-address', email)}`;
 const click = (no: string, date: string, change: Partial<FormClick> = {}): FormClick => ({ id: 'f-000001', no, date, who: who('Dr. Ada Moss'), at: '2026-12-22T11:50:00+03:00', readAt: null, undoneAt: null, refusedAt: null, droppedAt: null, ...change });
 const states = (list: ReturnType<typeof forms>) => list.map((f) => `${f.no} ${f.state}`);
+/** The two files as missRows wants them. */
+const pair = ({ slots, bookings }: ReturnType<typeof files>): Parameters<typeof missRows> => [slots, bookings.map(({ call, email }) => ({ call, email }))];
 
 describe('which interviews have a form to send', () => {
   it('today: from five minutes after the call was due to start', () => {
@@ -81,14 +90,14 @@ describe('which interviews have a form to send', () => {
         { no: '04', name: 'Ms. Ines Duarte', date: YESTERDAY, time: '10:00', audio: 'no recording (she declined), programme witness: Sam Okoye' },
         { no: '05', name: '', date: YESTERDAY },
         { no: '6 and 7', name: 'Mr. Ravi Menon', date: YESTERDAY, time: '10:00' },
-      ]),
+      ], { takesMisses: false }),
       [],
     );
   });
 
   it('never one where the row speaks of a witness or of no recording in words HQ cannot be sure of', () => {
     for (const notes of ['No recording, she declined. programme witness: Sam Okoye', '21 Dec: he does not want the call recorded', 'he declined recording, witness invited']) {
-      assert.deepEqual(forms([{ no: '04', name: 'Ms. Ines Duarte', date: YESTERDAY, time: '10:00', notes }]), [], notes);
+      assert.deepEqual(forms([{ no: '04', name: 'Ms. Ines Duarte', date: YESTERDAY, time: '10:00', notes }], { takesMisses: false }), [], notes);
     }
   });
 
@@ -153,7 +162,7 @@ describe('which interviews have a form to send', () => {
     const seen = (time: string, flag: 'cancelled' | '', clicks: FormClick[]) => {
       const bookings = parseBookings(`${BOOK}\nDr. Ada Moss,Org,A,${TODAY},${time},,,,,\n`, [], NOW);
       for (const { call } of bookings) call.calendarFlag = flag;
-      return states(callForms({ now: NOW, slots, bookings, clicks, autopilot: { enabled: true, paused: null, nextRunAt: null }, engineOn: true, emailOn: true, autopilotSubmits: true }));
+      return states(callForms({ now: NOW, ...REST, slots, bookings, clicks }));
     };
     for (const [time, flag] of [['18:00', ''], ['10:00', 'cancelled']] as const) {
       assert.deepEqual(seen(time, flag, []), []);
@@ -164,7 +173,7 @@ describe('which interviews have a form to send', () => {
   it('goes by the later one when the same person has two calls that day', () => {
     const { slots } = parseInterviews(`${HEAD}\n05,Dr. Ada Moss,Org,,,,${TODAY},,,,,,,,,\n`, NOW);
     const two = parseBookings(`${BOOK}\nDr. Ada Moss,Org,A,${TODAY},09:00,,,,,\nDr. Ada Moss,Org,A,${TODAY},15:00,,,,,\n`, [], NOW);
-    assert.deepEqual(callForms({ now: NOW, slots, bookings: two, clicks: [], autopilot: { enabled: true, paused: null, nextRunAt: null }, engineOn: true, emailOn: true, autopilotSubmits: true }), []);
+    assert.deepEqual(callForms({ now: NOW, ...REST, slots, bookings: two }), []);
   });
 });
 
@@ -313,5 +322,365 @@ describe("when the founder presses Submit (afterCall.portalSubmit is \"founder\"
 
   it('gives a row with a programme witness nothing, draft or not', () => {
     assert.deepEqual(forms([{ ...row, portal: DRAFT, audio: 'no recording (she declined), programme witness: Sam Okoye' }], { autopilotSubmits: false }), []);
+  });
+});
+
+/* ---------- "Didn't come" ---------- */
+
+/** A click on "Didn't come". */
+const miss = (no: string, date: string, change: Partial<FormClick> = {}): FormClick => click(no, date, { id: 'm-000001', ...change });
+const WITNESS = 'no recording (she declined), programme witness: Sam Okoye';
+const buttons = (list: ReturnType<typeof forms>) => list.map((f) => `${f.no} ${f.offers.join('+')}`);
+
+describe('which calls the founder can say nobody came to', () => {
+  const row = { no: '05', name: 'Dr. Ada Moss', date: TODAY, time: '11:00' };
+
+  it('each call that started five minutes ago, beside "Send the form", with the id of its call', () => {
+    const [one] = forms([row]);
+    assert.deepEqual([one?.offers, one?.clicked, one?.state], [['form', 'missed'], null, 'ready']);
+    assert.equal(one?.callId, must(files([row]).bookings[0]).call.id);
+    assert.deepEqual(forms([{ ...row, time: '11:56' }]), []);
+    assert.deepEqual(buttons(forms([{ ...row, date: YESTERDAY }])), ['05 form+missed']);
+    assert.equal(forms([{ ...row, date: YESTERDAY, time: undefined }])[0]?.callId, null);
+  });
+
+  it('also one with a programme witness or unclear words about recording, as long as the others, with the reason why no form is there', () => {
+    const witness = forms([{ ...row, audio: WITNESS }]);
+    assert.deepEqual(buttons(witness), ['05 missed']);
+    assert.match(must(witness[0]).line, /has a programme witness, so there is no form to send/);
+    const unsure = forms([{ ...row, notes: 'he declined recording, witness invited' }]);
+    assert.deepEqual(buttons(unsure), ['05 missed']);
+    assert.match(must(unsure[0]).line, /not clear about recording/);
+    // A call at 21:30 that nobody came to: the founder may say so the next morning. Two days later nothing is left to click.
+    const rest = { audio: WITNESS, time: '21:30' };
+    assert.deepEqual(buttons(forms([{ ...row, ...rest, date: YESTERDAY }])), ['05 missed']);
+    assert.deepEqual(forms([{ ...row, ...rest, date: '2026-12-20' }]), []);
+  });
+
+  it('not one whose row says that it took place', () => {
+    assert.deepEqual(buttons(forms([{ ...row, portal: 'yes (portal slot 05)' }])), ['05 form']);
+    assert.deepEqual(buttons(forms([{ ...row, emailed: 'sent 22 Dec (Gmail)' }])), ['05 form']);
+    assert.deepEqual(forms([{ ...row, notes: 'declined recording during the call' }]), []);
+    // What the notes say about recording during the call says so too, also when the programme counts the call.
+    const counted = 'they declined recording during the call; 2026-12-22: the programme accepts it with a signed form';
+    assert.deepEqual(buttons(forms([{ ...row, notes: counted }])), ['05 form']);
+    // A draft in the portal is the founder's to submit.
+    assert.deepEqual(forms([{ ...row, portal: 'draft (portal slot 05; filled 2026-12-22 11:30)' }]).map((f) => [f.state, f.offers]), [['yours', []]]);
+  });
+
+  it('not an interview in writing: there was no call to come to', () => {
+    for (const format of ['written (LinkedIn)', 'Written']) {
+      const both = [{ ...row, format }, { ...row, no: '06', name: 'Ms. Ines Duarte', date: YESTERDAY, time: undefined, format }];
+      assert.deepEqual(buttons(forms(both)), ['05 form', '06 form'], format);
+      assert.deepEqual(forms(both).map((f) => f.step), ['prepare', 'prepare'], format);
+      assert.deepEqual(forms(both, { takesForms: false }), [], format);
+    }
+  });
+
+  it('nor one that the autopilot would refuse: a recording is named, or something about it is in the portal or was sent', () => {
+    for (const change of [
+      { audio: 'moss.m4a' },
+      { audio: 'Wispr Flow recording 11:02-11:31 Riyadh; transcript in interviews/05-moss-transcript.md' },
+      { portal: 'filled in 2026-12-22 11:40, NOT submitted' },
+      { emailed: 'bounced 2026-12-22' },
+    ]) {
+      assert.deepEqual(buttons(forms([{ ...row, ...change }])), ['05 form'], JSON.stringify(change));
+    }
+    // A no says nothing about the call, and neither does the mark for one that is not recorded.
+    for (const change of [{ audio: 'none' }, { audio: '-' }, { portal: 'no' }, { emailed: 'not yet' }]) {
+      assert.deepEqual(buttons(forms([{ ...row, ...change }])), ['05 form+missed'], JSON.stringify(change));
+    }
+  });
+
+  it('whatever calls are booked with other people whose names are alike', () => {
+    const mine = { no: '11', name: 'Mohammed Hassan', email: 'mh@one.example', date: TODAY, time: '11:00' };
+    const alike = { no: '12', name: 'Mohammed Ali Hassan', email: 'mah@two.example', date: '2026-12-23', time: '11:00' };
+    // With a row of his own, and without one yet.
+    for (const other of [alike, { ...alike, no: '', date: '', bookedFor: '2026-12-23' }]) {
+      assert.deepEqual(buttons(forms([mine, other])), ['11 form+missed']);
+      const { slots, bookings } = files([mine, other]);
+      assert.equal(must([...missRows(slots, bookings).values()].find((r) => r.no === '11')).since, '2026-12-22T11:00:00+03:00');
+      const clicked = miss('11', TODAY, { who: who('Mohammed Hassan', 'mh@one.example') });
+      assert.deepEqual(forms([mine, other], { misses: [clicked] }).map((f) => [f.no, f.state, f.clicked]), [['11', 'asked', 'missed']]);
+    }
+    // The same address, or none to go by: that is the same person as far as the files can tell.
+    for (const email of ['mh@one.example', '']) assert.deepEqual(forms([mine, { ...alike, no: '', date: '', email, bookedFor: '2026-12-23' }]), [], email);
+    // But the row with exactly that name has the call, also while its own day is empty.
+    assert.deepEqual(buttons(forms([mine, { ...alike, date: '', email: '', bookedFor: '2026-12-23' }])), ['11 form+missed']);
+  });
+
+  // Yesterday's rows of the tracker; the call of 07 was moved to today and has begun, and the tracker does not know it yet.
+  const sara = { no: '08', name: 'Sara Ali', date: YESTERDAY, time: '10:00' };
+  const moved = { no: '07', name: 'Sara Ahmed Ali', email: 'sara.ahmed@example.com', date: YESTERDAY, bookedFor: TODAY, time: '11:00' };
+  const seen = (rows: Row[], input: Parameters<typeof forms>[1] = {}) => forms(rows, input).map((f) => [f.no, f.start?.slice(0, 16), f.state, f.offers.join('+')]);
+
+  it('a call that was moved goes to the person it fits best, whatever day that row has', () => {
+    const both = [['07', '2026-12-22T11:00', 'ready', 'form+missed'], ['08', '2026-12-21T10:00', 'ready', 'form+missed']];
+    assert.deepEqual(seen([sara, moved]), both);
+    // The same name twice: the address decides.
+    assert.deepEqual(seen([{ ...sara, email: 'sara@example.com' }, { ...moved, name: 'Sara Ali' }]), both);
+
+    // Her own waiting click stands, given before or after the other call began, and the other call stays at the top.
+    for (const at of ['2026-12-22T10:30:00+03:00', '2026-12-22T11:50:00+03:00']) {
+      const clicked = [miss('08', YESTERDAY, { who: who('Sara Ali'), at })];
+      assert.deepEqual(seen([sara, moved], { misses: clicked }).map(([no, , state]) => [no, state]), [['07', 'ready'], ['08', 'asked']], at);
+      const { slots, bookings } = files([sara, moved]);
+      const out = missedCalls(slots, bookings.map(({ call, email }) => ({ call, email })), clicked);
+      assert.deepEqual([...out.calls].map((call) => call.start?.slice(0, 16)), ['2026-12-21T10:00'], at);
+    }
+  });
+
+  it('a call that was moved goes to nobody when two people fit it equally well', () => {
+    const one = { ...sara, email: 'sara@example.com' };
+    const two = { ...sara, no: '07', time: undefined, email: 'sara.ali@example.com' };
+    const { slots } = files([one, two]);
+    // The booking has a third address, or none.
+    for (const email of ['s.ali@example.com', '']) {
+      const bookings = [...files([one]).bookings, ...files([{ ...moved, name: 'Sara Ali', email }]).bookings];
+      const list = callForms({ now: NOW, ...REST, slots, bookings });
+      assert.deepEqual(list.map((f) => [f.no, f.start?.slice(0, 16)]), [['08', '2026-12-21T10:00'], ['07', undefined]], email);
+    }
+  });
+
+  it('of two rows for one person, a call that was moved goes to the later one', () => {
+    const first = { ...row, date: '2026-12-20', time: '10:00' };
+    const second = { ...row, no: '06', date: YESTERDAY, bookedFor: TODAY };
+    for (const email of ['', 'ada@example.com']) {
+      assert.deepEqual(seen([{ ...first, email }, { ...second, email }]), [['06', '2026-12-22T11:00', 'ready', 'form+missed']], email);
+      assert.deepEqual([...missRows(...pair(files([{ ...first, email }, { ...second, email }]))).values()].map((r) => [r.no, r.since?.slice(0, 16)]), [['05', '2026-12-20T10:00'], ['06', '2026-12-22T11:00']], email);
+    }
+  });
+
+  it('a call that was moved by some days has its buttons from the day it was moved to', () => {
+    const late = { ...row, date: '2026-12-18', bookedFor: TODAY };
+    assert.deepEqual(seen([late]), [['05', '2026-12-22T11:00', 'ready', 'form+missed']]);
+    assert.deepEqual(seen([late], { now: new Date('2026-12-23T09:00:00Z') }).length, 1);
+    assert.deepEqual(seen([late], { now: new Date('2026-12-24T09:00:00Z') }), []);
+    assert.deepEqual(seen([{ ...late, bookedFor: undefined }]), [], 'an old call that was not moved is for "Needs you"');
+  });
+
+  it('also when the same person has a second row with a call of its own on a later day', () => {
+    const second = { ...row, no: '06', date: '2026-12-23' };
+    assert.deepEqual(buttons(forms([row, second])), ['05 form+missed']);
+    assert.deepEqual(forms([row, second], { misses: [miss('05', TODAY)] }).map((f) => [f.no, f.state]), [['05', 'asked']]);
+  });
+
+  it('not one of two rows that would mean the same call', () => {
+    const twice = [{ ...row, time: '09:00' }, { ...row, no: '06', time: '11:00' }];
+    assert.deepEqual(buttons(forms(twice)), ['06 form', '05 form']);
+  });
+
+  it('for a call that was moved and has begun, while the tracker has the old day: with the moved call itself, five minutes in', () => {
+    const moved = { ...row, date: YESTERDAY, bookedFor: TODAY };
+    const [one] = forms([moved]);
+    assert.deepEqual([one?.date, one?.start, one?.callId, one?.offers], [YESTERDAY, '2026-12-22T11:00:00+03:00', must(files([moved]).bookings[0]).call.id, ['form', 'missed']]);
+    assert.deepEqual(forms([{ ...moved, time: '11:56' }]), []);
+  });
+
+  it('beside "Prepare the entry" as well, when the founder presses Submit', () => {
+    const [one] = forms([row], { autopilotSubmits: false });
+    assert.deepEqual([one?.step, one?.offers], ['prepare', ['form', 'missed']]);
+    assert.match(must(forms([{ ...row, audio: WITNESS }], { autopilotSubmits: false })[0]).line, /has a programme witness, so there is no entry to prepare/);
+  });
+
+  it('only what the autopilot\'s instructions know', () => {
+    assert.deepEqual(buttons(forms([row], { takesMisses: false })), ['05 form']);
+    assert.deepEqual(buttons(forms([row], { takesForms: false })), ['05 missed']);
+    assert.deepEqual(forms([row], { takesForms: false, takesMisses: false }), []);
+    assert.deepEqual(forms([{ ...row, audio: WITNESS }], { takesMisses: false }), []);
+  });
+
+  it('not one the bookings already call missed, nor one that was moved ahead', () => {
+    const noted = 'The call did not happen: Dr. Ada Moss did not join on Tue 22 Dec 11:00 Riyadh (Sara, 22 Dec 2026). New times sent by email 22 Dec 11:20.';
+    assert.deepEqual(forms([{ ...row, booking: noted }]), []);
+    assert.deepEqual(forms([{ ...row, date: YESTERDAY, bookedFor: '2026-12-29', booking: noted }]), []);
+  });
+
+  it('name the row by its number, its date and codes of the person, with the start of their newest call', () => {
+    const { slots, bookings } = files([row, { no: '06', name: 'Mr. Ravi Menon', date: TODAY, audio: WITNESS }]);
+    const rows = [...missRows(slots, bookings).values()];
+    assert.deepEqual(rows.map((r) => [r.no, r.date, r.since]), [['05', TODAY, '2026-12-22T11:00:00+03:00'], ['06', TODAY, null]]);
+    assert.equal(rows[0]?.who, who('Dr. Ada Moss'));
+    // The bookings have the new day before the tracker has it, in the same row or in a second one.
+    for (const later of [[{ ...row, bookedFor: '2026-12-29' }], [row, { ...row, no: '', date: '', bookedFor: '2026-12-29' }]]) {
+      const moved = files(later);
+      assert.deepEqual([...missRows(moved.slots, moved.bookings).values()].map((r) => r.since), ['2026-12-29T11:00:00+03:00']);
+    }
+    const other = files([row, { no: '06', name: 'Mr. Ravi Menon', date: '2026-12-29', time: '11:00' }]);
+    assert.equal([...missRows(other.slots, other.bookings).values()][0]?.since, '2026-12-22T11:00:00+03:00');
+  });
+});
+
+describe('after a click on "Didn\'t come"', () => {
+  const row = { no: '05', name: 'Dr. Ada Moss', date: TODAY, time: '11:30' };
+  const one = (change: Partial<Row> = {}, input: Parameters<typeof forms>[1] = {}) => must(forms([{ ...row, ...change }], input)[0]);
+
+  it('the row says who waits for what, and offers nothing but Undo', () => {
+    const asked = one({}, { misses: [miss('05', TODAY)] });
+    assert.deepEqual([asked.state, asked.clicked, asked.offers, asked.askedAt], ['asked', 'missed', [], '2026-12-22T11:50:00+03:00']);
+    assert.equal(asked.line, 'The autopilot sends them new times at its next run, 12:15.');
+    const read = one({}, { misses: [miss('05', TODAY, { readAt: '2026-12-22T12:00:00+03:00' })] });
+    assert.deepEqual([read.state, read.clicked, read.offers, read.line], ['working', 'missed', [], 'The autopilot has it, and sends them new times. If they came after all, tell it in a note.']);
+    // The other button says which of the two it was as well.
+    assert.deepEqual([one({}, { clicks: [click('05', TODAY)] }).clicked, one({}, { clicks: [click('05', TODAY)] }).offers], ['form', []]);
+  });
+
+  it('the row says what holds it up', () => {
+    const line = (input: Partial<FormsInput>) => one({}, { misses: [miss('05', TODAY)], ...input }).line;
+    assert.equal(line({ engineOn: false }), 'The Claude app is closed. The autopilot sends them new times once the app is open again.');
+    assert.equal(line({ autopilot: { enabled: false, task: 'none', paused: null, nextRunAt: null } }), 'The autopilot is not set up yet. It sends them new times once it is.');
+    assert.equal(line({ autopilot: { enabled: false, task: 'unread', paused: null, nextRunAt: null }, emailOn: false }), 'HQ cannot read the Claude app’s timetable, so it cannot tell when the autopilot sends them new times.');
+    assert.equal(line({ autopilot: { enabled: false, paused: null, nextRunAt: null } }), 'The autopilot is switched off in the Claude app. It sends them new times once it is switched on.');
+    assert.equal(line({ autopilot: { enabled: true, paused: { until: null, askedAt: '', confirmedAt: null }, nextRunAt: null } }), 'The autopilot is paused. It sends them new times once you resume it.');
+    assert.equal(line({ emailOn: false }), 'The autopilot sends them new times at its next run, 12:15. Email is switched off, so a message by email waits until you switch it on.');
+    assert.equal(line({ emailOn: false, engineOn: false }), 'The Claude app is closed. The autopilot sends them new times once the app is open again.');
+    const read = one({}, { misses: [miss('05', TODAY, { readAt: '2026-12-22T12:00:00+03:00' })], emailOn: false });
+    assert.equal(read.line, 'The autopilot has it, and sends them new times. Email is switched off, so a message by email waits until you switch it on. If they came after all, tell it in a note.');
+  });
+
+  it('the row promises no message to a person whose chat the founder keeps', () => {
+    const kept = { newTimes: (name: string) => (name === 'Dr. Ada Moss' ? ('founder' as const) : ('autopilot' as const)) };
+    assert.deepEqual([one({}, kept).newTimes, one({ name: 'Mr. Ravi Menon' }, kept).newTimes], ['founder', 'autopilot']);
+    const yours = 'The chat with them is yours, so a new time comes from you.';
+    assert.equal(one({}, { ...kept, misses: [miss('05', TODAY)] }).line, `The autopilot logs it at its next run, 12:15. ${yours}`);
+    assert.equal(one({}, { ...kept, misses: [miss('05', TODAY)], emailOn: false }).line, `The autopilot logs it at its next run, 12:15. ${yours}`);
+    assert.equal(one({}, { ...kept, misses: [miss('05', TODAY, { readAt: '2026-12-22T12:00:00+03:00' })] }).line, `The autopilot has it, and logs it. ${yours} If they came after all, tell it in a note.`);
+    // "Send the form" is the same for everyone.
+    assert.equal(one({}, { ...kept, clicks: [click('05', TODAY)] }).line, 'The autopilot does it at its next run, 12:15.');
+  });
+
+  it('the row promises nothing to somebody nobody may write to, and says which channel holds the message up', () => {
+    const line = (change: Partial<Row>, input: Partial<FormsInput>) => one(change, { misses: [miss('05', TODAY)], ...input }).line;
+    assert.equal(line({}, { newTimes: () => 'nobody', emailOn: false }), 'The autopilot logs it at its next run, 12:15. It writes nothing to them: they are marked “do not contact”.');
+    const agreed = { notes: 'booked via LinkedIn 20 Dec' };
+    assert.equal(line(agreed, { emailOn: false }), 'The autopilot sends them new times at its next run, 12:15.');
+    assert.equal(line(agreed, { linkedinOn: false }), 'The autopilot sends them new times at its next run, 12:15. LinkedIn is switched off, so the message waits until you switch it on.');
+    assert.equal(line({}, { linkedinOn: false }), 'The autopilot sends them new times at its next run, 12:15.');
+  });
+
+  it('a click that waits stays in sight with its Undo when the instructions no longer know the button', () => {
+    for (const [kind, input] of [
+      ['missed', { misses: [miss('05', TODAY)], takesMisses: false }],
+      ['form', { clicks: [click('05', TODAY)], takesForms: false }],
+    ] as const) {
+      const kept = one({}, input as unknown as Partial<FormsInput>);
+      assert.deepEqual([kept.state, kept.clicked, kept.offers], ['asked', kind, []]);
+      assert.equal(kept.line, 'The autopilot’s instructions do not know this button, so your click waits. Press Undo, or update them at the top of Home.');
+    }
+    // Taken back: only what the instructions know is offered again.
+    assert.deepEqual(one({}, { misses: [miss('05', TODAY, { undoneAt: '2026-12-22T11:55:00+03:00' })], takesMisses: false }).offers, ['form']);
+    // They do not know HQ at all: Undo is refused until they are put right (see needControls), so the row does not send anybody there first.
+    for (const input of [{ misses: [miss('05', TODAY)] }, { clicks: [click('05', TODAY)] }]) {
+      const kept = one({}, { ...input, takesForms: false, takesMisses: false });
+      assert.deepEqual([kept.state, kept.line], ['asked', 'The autopilot’s instructions do not know HQ, so your click waits. Update them at the top of Home. If the click was wrong, press Undo right after that, before the next run.']);
+    }
+  });
+
+  it('does not say "press again" where the button is gone', () => {
+    const droppedAt = '2026-12-22T11:55:00+03:00';
+    assert.equal(one({ audio: 'moss.m4a' }, { misses: [miss('05', TODAY, { droppedAt })] }).line, 'The tracker changed after your click, so HQ took the click back.');
+    assert.equal(one({ audio: 'moss.m4a' }, { misses: [miss('05', TODAY, { refusedAt: droppedAt })] }).line, 'The autopilot did not take your click: it did not fit its tracker.');
+  });
+
+  it('a "Send the form" that was taken back says nothing more once the founder said that they did not come', () => {
+    const undone = click('05', TODAY, { undoneAt: '2026-12-22T11:52:00+03:00', readAt: '2026-12-22T11:55:00+03:00', doneAt: '2026-12-22T11:53:00+03:00' });
+    const back = one({}, { clicks: [undone] });
+    assert.deepEqual([back.state, back.clicked, back.offers, back.line], ['ready', null, ['form', 'missed'], '']);
+  });
+
+  it('the row stays until the autopilot has logged the call, also one with a programme witness and after its day', () => {
+    const clicked = { misses: [miss('05', YESTERDAY, { readAt: '2026-12-21T12:00:00+03:00' })] };
+    assert.equal(one({ date: YESTERDAY, audio: WITNESS }, clicked).state, 'working');
+    assert.deepEqual(forms([{ ...row, date: '', audio: WITNESS }], clicked), []);
+  });
+
+  it('gives the buttons back with the reason, when it was refused or the row changed', () => {
+    const refused = one({}, { misses: [miss('05', TODAY, { refusedAt: '2026-12-22T12:00:00+03:00' })] });
+    assert.deepEqual([refused.state, refused.offers], ['ready', ['form', 'missed']]);
+    assert.equal(refused.line, 'The autopilot did not take your click: it did not fit its tracker. Press again if they did not come.');
+    assert.match(one({}, { misses: [miss('05', TODAY, { droppedAt: '2026-12-22T11:55:00+03:00' })] }).line, /^The tracker changed after your click/);
+    // The last click speaks, whichever button it was.
+    const older = miss('05', TODAY, { at: '2026-12-22T11:40:00+03:00', refusedAt: '2026-12-22T11:45:00+03:00' });
+    assert.equal(one({}, { misses: [older], clicks: [click('05', TODAY, { undoneAt: '2026-12-22T11:52:00+03:00' })] }).line, '');
+    assert.match(one({}, { misses: [miss('05', TODAY, { undoneAt: '2026-12-22T11:55:00+03:00', readAt: '2026-12-22T12:00:00+03:00' })] }).line, /^The autopilot had already started when you pressed Undo\. The autopilot has it/);
+  });
+
+  it('says so when HQ took the click back because the call got a new time', () => {
+    const taken = miss('05', TODAY, { at: '2026-12-22T10:06:00+03:00', droppedAt: '2026-12-22T10:20:00+03:00' });
+    const later = one({ time: '11:00' }, { misses: [taken] });
+    assert.deepEqual([later.state, later.offers], ['ready', ['form', 'missed']]);
+    assert.equal(later.line, 'This call got a new time after your click, so HQ took the click back. Press again if they did not come.');
+    // One that a run had read was logged. It says nothing about the new call.
+    assert.equal(one({ time: '11:00' }, { misses: [{ ...taken, droppedAt: null, readAt: '2026-12-22T10:15:00+03:00' }] }).line, '');
+  });
+
+  it('a click that is done with leaves nothing behind when the person came after all', () => {
+    const done = miss('05', TODAY, { readAt: '2026-12-22T11:50:00+03:00', doneAt: '2026-12-22T11:55:00+03:00' });
+    const back = one({}, { misses: [done] });
+    assert.deepEqual([back.state, back.clicked, back.offers, back.line], ['ready', null, ['form', 'missed'], '']);
+    assert.equal(one({}, { misses: [done], clicks: [click('05', TODAY)] }).clicked, 'form');
+  });
+
+  it('a new call with the same person later that day starts afresh', () => {
+    const at = (time: string, now: string) => forms([{ ...row, time }], { now: new Date(now), misses: [miss('05', TODAY, { readAt: '2026-12-22T12:00:00+03:00' })] });
+    assert.deepEqual(at('16:00', '2026-12-22T15:50:00+03:00'), []);
+    assert.deepEqual(at('16:00', '2026-12-22T16:10:00+03:00').map((f) => [f.state, f.offers, f.line]), [['ready', ['form', 'missed'], '']]);
+  });
+});
+
+describe('the calls nobody came to', () => {
+  const LATER = { no: '06', name: 'Mr. Ravi Menon', date: TODAY, time: '11:00' };
+  const ROW = { no: '05', name: 'Dr. Ada Moss', date: TODAY, time: '11:00' };
+  const missed = (rows: Row[], clicks: FormClick[], now = NOW) => {
+    const { slots, bookings } = files(rows, now);
+    const people = bookings.map(({ call, email }) => ({ call, email }));
+    const out = missedCalls(slots, people, clicks);
+    const tracker = parseInterviews([HEAD, ...rows.map((r) => `${r.no},${r.name},Org,,,,${r.date},,,,,${r.audio ? `"${r.audio}"` : ''},,,${r.portal ?? ''},`)].join('\n'), now);
+    const mine = missedCalls(tracker.slots, people, clicks);
+    return { calls: [...out.calls].map((call) => call.person), slots: [...out.slots].map((slot) => slot.no), after: settleToday(freeMissed(tracker, mine.slots, now), people, now) };
+  };
+
+  it('are the ones the founder clicked and the ones the bookings name, and no other', () => {
+    assert.deepEqual(missed([ROW, LATER], []).slots, []);
+    const clicked = missed([ROW, LATER], [miss('05', TODAY)]);
+    assert.deepEqual([clicked.calls, clicked.slots], [['Dr. Ada Moss'], ['05']]);
+    const note = missed([{ ...ROW, booking: 'The call did not happen: she did not join on Tue 22 Dec 11:00 Riyadh.' }, LATER], []);
+    assert.deepEqual([note.calls, note.slots], [['Dr. Ada Moss'], ['05']]);
+    // Taken back, for somebody else, for another day, or from before the call: no missed call.
+    for (const change of [{ undoneAt: '2026-12-22T11:55:00+03:00' }, { who: who('Mr. Zed Otto') }, { date: YESTERDAY }, { at: '2026-12-22T10:59:00+03:00' }]) {
+      assert.deepEqual(missed([ROW], [miss('05', TODAY, change)]).slots, [], JSON.stringify(change));
+    }
+  });
+
+  it('are not the ones that got another day after the click, although the tracker still has the old one', () => {
+    for (const rows of [[{ ...ROW, bookedFor: '2026-12-29' }], [ROW, { ...ROW, no: '', date: '', bookedFor: '2026-12-29' }]]) {
+      assert.deepEqual(missed(rows, [miss('05', TODAY)]).slots, []);
+      const { slots, bookings } = files(rows);
+      assert.deepEqual(callForms({ now: NOW, ...REST, slots, bookings, misses: [miss('05', TODAY)] }), []);
+    }
+  });
+
+  it('are the moved call itself when the tracker still has the old day', () => {
+    const { slots, bookings } = files([{ ...ROW, date: YESTERDAY, bookedFor: TODAY }]);
+    const out = missedCalls(slots, bookings.map(({ call, email }) => ({ call, email })), [miss('05', YESTERDAY)]);
+    assert.deepEqual([...out.calls], [must(bookings[0]).call]);
+  });
+
+  it('are never counted as interviews: today, the day after, or with a programme witness', () => {
+    for (const audio of [undefined, WITNESS]) {
+      for (const now of [NOW, new Date('2026-12-23T09:00:00Z')]) {
+        const without = missed([{ ...ROW, audio }], [], now).after;
+        assert.equal(without.progress.held + without.progress.witnessed, 1);
+        const { progress, slots } = missed([{ ...ROW, audio }], [miss('05', TODAY)], now).after;
+        assert.deepEqual([progress.held, progress.witnessed, progress.booked, slots[0]?.state], [0, 0, 0, 'empty']);
+        assert.equal(progress.toBook, without.progress.toBook + 1);
+      }
+    }
+  });
+
+  it('do not take an interview in writing out of the count, given by someone who had missed the call that day', () => {
+    const { slots, bookings } = files([{ ...ROW, format: 'written (email)', booking: 'The call did not happen: she did not join on Tue 22 Dec 11:00 Riyadh.' }]);
+    const out = missedCalls(slots, bookings.map(({ call, email }) => ({ call, email })), []);
+    assert.deepEqual([out.calls.size, out.slots.size], [1, 0]);
   });
 });

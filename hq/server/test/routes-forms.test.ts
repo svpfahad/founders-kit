@@ -12,6 +12,7 @@ writeFeed(HOME_COPY);
 const { createApp } = await import('../src/app.ts');
 const { Hub } = await import('../src/events.ts');
 const { recentAudit } = await import('../src/db.ts');
+const { gather } = await import('../src/screens.ts');
 const { pad, riyadhDate } = await import('../src/lib/time.ts');
 const { must } = await import('./helpers/util.ts');
 
@@ -102,11 +103,11 @@ describe('POST /api/interviews/:id/form', () => {
     assert.equal((await form()).who, who);
   });
 
-  it('has nothing to click when two rows share the number, or the notes speak of a programme witness', async () => {
+  it('has no form to send when two rows share the number, or the notes speak of a programme witness', async () => {
     const { who } = await form();
     for (const cells of [{ twice: 'Mr. Zed Otto' }, { twice: 'Dr. Ingrid Solberg' }, { notes: 'No recording: she declined. programme witness: Sam Okoye' }]) {
       trackerRow(cells);
-      assert.equal((await home()).forms.some((f) => f.no === '11'), false);
+      assert.equal((await home()).forms.some((f) => f.no === '11' && f.offers.includes('form')), false);
       assert.deepEqual(await code(await post({ date: YESTERDAY, who, send: true })), [404, 'no_form']);
     }
     trackerRow({});
@@ -158,9 +159,19 @@ describe('POST /api/interviews/:id/form', () => {
     }
     written(whole, 60);
     assert.equal((await form()).state, 'asked');
-    // One that stays unreadable may hold anybody in that row.
+    // A file that nobody has touched for a while can fail for a moment too: the first look that fails takes nothing back.
     written('not a tracker', 60);
     await home();
+    gather(new Date(Date.now() + 29_000));
+    assert.equal(idsIn(controlText(), 'f').length, 1);
+    // Readable in between: the time starts again.
+    written(whole, 60);
+    await home();
+    written('not a tracker', 60);
+    gather(new Date(Date.now() + 31_000));
+    assert.equal(idsIn(controlText(), 'f').length, 1);
+    // One that stays unreadable may hold anybody in that row.
+    gather(new Date(Date.now() + 62_000));
     assert.deepEqual(idsIn(controlText(), 'f'), []);
     written(whole, 60);
     assert.equal((await send(true)).status, 200);

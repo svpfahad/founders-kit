@@ -10,6 +10,7 @@ import {
   describeTimetable,
   expandFolder,
   fieldLabel,
+  minutesBetweenRuns,
   validateConfig,
 } from '../kit-config.mjs';
 import { EXAMPLE, KIT, TODAY, founder, put, scratch, settings } from './helpers.mjs';
@@ -251,6 +252,14 @@ describe('lists, numbers and choices', () => {
     assert.equal(describeTimetable('0 9,13,18 * * *'), 'at 09:00, 13:00 and 18:00');
     assert.equal(describeTimetable('30 9 * * *'), 'once a day at 09:30');
     assert.equal(describeTimetable('nonsense'), null);
+  });
+
+  it('knows the longest wait between two runs of a day', () => {
+    assert.deepEqual(RULES.timetablePresets.map((p) => minutesBetweenRuns(p.cron)), [30, 60, 120]);
+    assert.equal(minutesBetweenRuns('0 9,13,18 * * *'), 300);
+    assert.equal(minutesBetweenRuns('5,20 8-9 * * *'), 45);
+    assert.equal(minutesBetweenRuns('30 9 * * *'), 24 * 60);
+    assert.equal(minutesBetweenRuns('nonsense'), null);
   });
 
   it('checks the call days and hours', () => {

@@ -86,6 +86,11 @@ export interface Call {
   calendarNote: string;
   /** What `calendarNote` is about, for the tag beside the call. Screens read this, never the sentence. */
   calendarFlag: CalendarFlag;
+  /**
+   * True when the person did not come: the founder clicked "Didn't come", or the notes in bookings.csv say that the
+   * call of exactly this day and time did not happen. Such a call is over (`status` 'past') and was not held.
+   */
+  missed?: boolean;
 }
 
 /**
@@ -225,14 +230,22 @@ export interface UpdateItem {
   unread: boolean;
 }
 
+/** What the founder can say about a call with one click. form: it took place ("Send the form", "Prepare the entry"). missed: "Didn't come". */
+export type CallClick = 'form' | 'missed';
+
+export type NewTimes = 'autopilot' | 'founder' | 'nobody';
+
 /**
- * What is left to do for an interview whose call has started: its entry in the portal, then the
- * confirmation form to the person. The autopilot does its part by itself some hours after a call. One
- * click says that the call took place and is over, and it does it at its next run. What that part is
- * follows the setting `afterCall.portalSubmit`: see `step`.
+ * A call that has started, and what the founder can say about it with one click.
+ * "Send the form" or "Prepare the entry": it took place and is over. What is left is its entry in the
+ * portal, then the confirmation form to the person. The autopilot does its part by itself some hours
+ * after a call; after the click it does it at its next run. What that part is follows the setting
+ * `afterCall.portalSubmit`: see `step`.
+ * "Didn't come": the person did not come. At its next run the autopilot logs that the call did not
+ * happen and offers them new times. It cannot find that out by itself.
  */
 export interface CallForm {
-  /** The row's number in the interview tracker: the id for POST /api/interviews/:id/form. */
+  /** The row's number in the interview tracker: the id for POST /api/interviews/:id/form and /missed. */
   no: string;
   /** "YYYY-MM-DD". Sent back with the click, so that it is never taken for another interview. */
   date: string;
@@ -240,20 +253,31 @@ export interface CallForm {
   who: string;
   person: string;
   organisation: string;
+  /** The `Call.id` of this row's call, or null when the bookings have none for it. */
+  callId: string | null;
   /** When the call started, or null when only its day is known. */
   start: Iso | null;
   /**
-   * What a click leads to, and so what the button says. send: "Send the form", when the entry is
-   * submitted already or the autopilot submits it itself. prepare: "Prepare the entry" (transcript,
-   * notes and the draft in the portal, nothing submitted), when the founder presses Submit.
+   * What a click on "it is over" leads to, and so what that button says. send: "Send the form", when the
+   * entry is submitted already or the autopilot submits it itself. prepare: "Prepare the entry"
+   * (transcript, notes and the draft in the portal, nothing submitted), when the founder presses Submit.
    */
   step: 'prepare' | 'send';
   /**
-   * ready: the button can be pressed. asked: pressed, and not yet read by the autopilot, so it can be
-   * taken back. working: the autopilot has read it. yours: the draft is in the portal and waits for the
+   * ready: nothing is clicked. asked: clicked, and not yet read by the autopilot, so it can be taken
+   * back. working: the autopilot has read it. yours: the draft is in the portal and waits for the
    * founder's Submit, so there is no click to give. sent: in the portal, and the form is sent.
    */
   state: 'ready' | 'asked' | 'working' | 'yours' | 'sent';
+  /** What the founder clicked, while the state is asked or working. Else null. */
+  clicked: CallClick | null;
+  /** The buttons this row has while nothing is clicked, never none. Empty in every other state. */
+  offers: CallClick[];
+  /**
+   * Who offers this person a new time after "Didn't come". founder: the founder keeps the chat with them. nobody: they are
+   * marked "do not contact". In both cases the autopilot writes nothing to them and only logs the missed call.
+   */
+  newTimes: NewTimes;
   /** state "yours": the portal's address, where the founder reads the draft and presses Submit. Else "". */
   portalUrl: string;
   /** When the founder pressed the button, or null. */
@@ -410,7 +434,7 @@ export interface HomeData {
    * "call-<Call.id>"; the screen leaves out the one it already shows as "next up".
    */
   needs: NeedItem[];
-  /** Interviews whose call has started and whose form is not sent yet, or was sent today. Newest first. */
+  /** Calls that have started and whose form is not sent yet, or was sent today. Newest first. */
   forms: CallForm[];
   /** News, newest first, 40 at most. */
   updates: UpdateItem[];
@@ -791,6 +815,8 @@ export interface Api {
    * another person by then, and the click is not for them.
    */
   'POST /api/interviews/:id/form': { req: { date: string; who: string; send: boolean }; res: HomeData };
+  /** "Didn't come" for one call, or Undo while the autopilot has not read it. The same three fields. */
+  'POST /api/interviews/:id/missed': { req: { date: string; who: string; send: boolean }; res: HomeData };
   /** Marks every update up to now as read. */
   'POST /api/updates/seen': { req: Record<string, never>; res: HomeData };
 

@@ -7,6 +7,7 @@ import type {
   Api,
   ApiError,
   Badge,
+  CallClick,
   CallForm,
   ChannelId,
   ChatDetail,
@@ -198,9 +199,9 @@ export const tickNeed = (id: string): Promise<HomeData> => call('POST /api/needs
 export const answerNeed = (id: string, answer: 'yes' | 'no', version: string): Promise<HomeData> =>
   call('POST /api/needs/:id/answer', id, { answer, version });
 export const seeUpdates = (): Promise<HomeData> => call('POST /api/updates/seen', null, NONE);
-/** `date`: the interview's date as it was on screen, so a click is never taken for another interview. */
-export const callForm = ({ no, date, who }: CallForm, send: boolean): Promise<HomeData> =>
-  call('POST /api/interviews/:id/form', no, { date, who, send });
+/** `date` and `who`: the row as it was on screen, so a click is never taken for another interview. */
+export const callClick = ({ no, date, who }: CallForm, kind: CallClick, send: boolean): Promise<HomeData> =>
+  call(kind === 'missed' ? 'POST /api/interviews/:id/missed' : 'POST /api/interviews/:id/form', no, { date, who, send });
 
 export const pauseAutopilot = (mode: PauseMode): Promise<OutreachData> =>
   call('POST /api/autopilot/pause', null, { mode });

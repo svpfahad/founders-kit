@@ -1,13 +1,26 @@
-import './helpers/env.ts';
+import './helpers/env-copy.ts';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { describe, it } from 'node:test';
-import { readOutreach } from '../src/readers/outreach.ts';
+import { PATHS } from '../src/config.ts';
+import { newTimesFrom, readOutreach } from '../src/readers/outreach.ts';
 import { Sources } from '../src/readers/sources.ts';
 import { gather } from '../src/screens.ts';
 import { readInterviews } from '../src/readers/interviews.ts';
 import { must } from './helpers/util.ts';
 
 const NOW = new Date('2026-12-20T16:45:00Z');
+
+/** What `look` finds while the prospect list has one more person, with this status. */
+function withProspect<T>(status: string, look: () => T): T {
+  const text = fs.readFileSync(PATHS.prospects, 'utf8');
+  fs.writeFileSync(PATHS.prospects, `${text.trimEnd()}\n11,Dr. Nora Lind,Buyer,Test Farms,Oslo,A,2nd,,${status},\n`);
+  try {
+    return look();
+  } finally {
+    fs.writeFileSync(PATHS.prospects, text);
+  }
+}
 
 function iso(d: Date | null): string | null {
   return d === null ? null : d.toISOString();
@@ -144,5 +157,45 @@ describe('booked-via notes', () => {
     assert.equal(out.linkedin.answered, 7);
     assert.equal(out.email.answered, 2);
     assert.equal(out.whatsapp.answered, 2);
+  });
+});
+
+describe('who offers a person a new time after a missed call', () => {
+  it('the founder, for the ones the WhatsApp log marks so, under any spelling of the title', () => {
+    const from = newTimesFrom();
+    assert.deepEqual(['Mr. Tomas Varga', 'Tomas Varga', 'tomas varga'].map(from), ['founder', 'founder', 'founder']);
+    assert.deepEqual([...new Set(['Ms. Amara Nwosu', 'Mr. Pavel Horak', 'Dr. Ingrid Solberg', '', 'Dr. '].map(from))], ['autopilot']);
+  });
+
+  it('goes by the marks anywhere in the prospect list as well: nobody for "do not contact", whatever else stands there', () => {
+    for (const [status, from] of [
+      ['emailed 2026-11-10; replied 2026-11-11; founder_follows 2026-11-12', 'founder'],
+      ['emailed 2026-11-10; replied 2026-11-11; founder_follows 2026-11-12; booked 2026-11-13; missed 2026-11-15', 'founder'],
+      ['emailed 2026-11-10; replied 2026-11-11; booked 2026-11-13; missed 2026-11-15', 'autopilot'],
+      ['skipped not_founder_follows', 'autopilot'],
+      ['emailed 2026-11-10; replied 2026-11-11; do_not_contact 2026-11-12', 'nobody'],
+      ['do_not_contact', 'nobody'],
+      ['emailed 2026-11-10; founder_follows 2026-11-12; do_not_contact 2026-11-14', 'nobody'],
+    ] as const) assert.equal(withProspect(status, () => newTimesFrom()('Nora Lind')), from, status);
+  });
+});
+
+describe('the newer marks in the prospect list', () => {
+  const counts = (status: string) =>
+    withProspect(status, () => {
+      const { linkedin, email } = readOutreach(new Sources(NOW));
+      return { linkedin: [linkedin.answered, linkedin.queued, linkedin.sent], email: [email.answered, email.queued, email.sent, email.bounced] };
+    });
+
+  it('"missed", "away until" and "closed" change no number', () => {
+    const plain = counts('emailed 2026-11-10');
+    const booked = counts('emailed 2026-11-10; replied 2026-11-11; booked 2026-11-12');
+    assert.equal(booked.email[0], must(plain.email[0]) + 1);
+    for (const status of [
+      'emailed 2026-11-10; replied 2026-11-11; booked 2026-11-12; missed 2026-11-14',
+      'emailed 2026-11-10; replied 2026-11-11; booked 2026-11-12; missed 2026-11-14; booked 2026-11-16',
+      'emailed 2026-11-10; replied 2026-11-11; missed 2026-11-14; nudged twice 2026-11-18; closed 2026-11-20',
+    ]) assert.deepEqual(counts(status), booked, status);
+    for (const status of ['emailed 2026-11-10; away until 2026-11-30', 'emailed 2026-11-10; nudged twice 2026-11-18; closed 2026-11-20']) assert.deepEqual(counts(status), plain, status);
   });
 });

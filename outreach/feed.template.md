@@ -32,7 +32,7 @@ Type "decide": a question answered by clicking Yes or No. HQ writes the buttons,
 - Exactly these five fields: id, type, title, detail, since. No other field, none written twice, and inside the lengths below: otherwise HQ shows the question without its buttons. If you find a decide need with another field, take that field out.
 - Its id, title, detail and since never change once written. If the question changes, remove it and add a new need with a new id and a new since.
 
-Type "do": signing in, clearing a human check, reading a message from someone outside the lists, answering someone who asks what you hold about them, signing a form, chasing a person {{founder.firstName}} handles on WhatsApp, or a held interview or form that AFTER EACH CALL could not finish (say why in the detail). Not a need: what the next run tries again by itself.{{#if afterCall.portalSubmit == "founder"}} Nor a portal draft that waits for {{founder.firstName}}: HQ shows that itself from the tracker row.{{/if}}
+Type "do": signing in, clearing a human check, reading a message from someone outside the lists, answering someone who asks what you hold about them, signing a form, chasing a person {{founder.firstName}} handles on WhatsApp, offering them a new time or reminding them of a call, or a held interview or form that AFTER EACH CALL could not finish (say why in the detail). Not a need: what the next run tries again by itself.{{#if afterCall.portalSubmit == "founder"}} Nor a portal draft that waits for {{founder.firstName}}: HQ shows that itself from the tracker row.{{/if}}
 
 ## WHAT A YES ALLOWS
 
@@ -44,7 +44,7 @@ What the title asked, once, and nothing more.
 
 ## Updates
 
-The news of the last 48 hours, newest first, 30 at most: "reply" (someone answered), "booked", "changed" (a time, place or witness), "brief" (a prep is ready), "sent" (a batch went out), "problem" (something is blocked, with nothing for {{founder.firstName}} to do yet) or "info". A new do-not-contact mark is a "reply" too: title "Asked not to be contacted, nothing more is sent", their own words in the detail. A need only if they had a booked call. One update per event; when a later event replaces an earlier one (booked, then moved), keep the later one. "brief" is the prep's file name without ".html" or ".pdf", or "".
+The news of the last 48 hours, newest first, 30 at most: "reply" (someone answered), "booked", "changed" (a time, place or witness, or a call that did not happen), "brief" (a prep is ready), "sent" (a batch went out), "problem" (something is blocked, with nothing for {{founder.firstName}} to do yet) or "info". A new do-not-contact mark is a "reply" too: title "Asked not to be contacted, nothing more is sent", their own words in the detail. A need only if they had a booked call. One update per event; when a later event replaces an earlier one (booked, then moved), keep the later one. "brief" is the prep's file name without ".html" or ".pdf", or "".
 
 ## Writing
 

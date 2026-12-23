@@ -126,4 +126,5 @@ export function completeConfig(config: unknown, example: unknown): { config: Kit
 export function riyadhToday(now?: Date): string;
 export function expandFolder(value: unknown, home: string): string | null;
 export function describeTimetable(cron: unknown): string | null;
+export function minutesBetweenRuns(cron: unknown): number | null;
 export function validateConfig(config: unknown, options?: ValidateOptions): KitChecks;

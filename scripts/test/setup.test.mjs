@@ -26,6 +26,7 @@ const GOOD = {
   npm: 'exit 0',
   'xcode-select': 'echo /Library/Developer/CommandLineTools',
   swift: "echo 'swift-driver version: 1.1 Apple Swift version 6.2.1 (swiftlang)'",
+  python3: 'echo 3.9',
   df: "echo 'Filesystem 1024-blocks Used Available Capacity Mounted'; echo '/dev/disk 1000000000 1 50000000 1% /'",
 };
 
@@ -57,7 +58,7 @@ describe('setup.sh', () => {
 
   it('passes a Mac that has everything', () => {
     const result = bash('check_mac yes 0; echo "code=$? problems=$PROBLEMS"');
-    assert.match(result.out, /ok {3}macOS 15\.3[\s\S]*ok {3}Node 24\.2\.0[\s\S]*ok {3}Swift 6\.2[\s\S]*code=0 problems=0/);
+    assert.match(result.out, /ok {3}macOS 15\.3[\s\S]*ok {3}Node 24\.2\.0[\s\S]*ok {3}Swift 6\.2[\s\S]*ok {3}Python 3\.9[\s\S]*code=0 problems=0/);
     assert.equal(result.err, '');
   });
 
@@ -112,8 +113,26 @@ describe('setup.sh', () => {
   });
 
   it('asks for less when the kit is used without HQ', () => {
-    const bin = tools({ sw_vers: GOOD.sw_vers, node: GOOD.node, df: GOOD.df, 'xcode-select': 'exit 2' });
+    const bin = tools({ sw_vers: GOOD.sw_vers, node: GOOD.node, df: GOOD.df, python3: GOOD.python3, 'xcode-select': 'exit 2' });
     assert.match(bash('check_mac no 0; echo "problems=$PROBLEMS"', { bin }).out, /problems=0/);
+  });
+
+  it('asks for Python in both cases, once, and never starts Apple\'s installer to find out', () => {
+    const run = (hq, extra, { python3, ...rest } = GOOD) => bash(`check_mac ${hq} 0; echo "problems=$PROBLEMS"`, { bin: tools({ ...rest, ...extra }) });
+    // Only Apple's own python3 is left, and without the tools it opens a window: it must not be run.
+    const missing = run('no', { 'xcode-select': 'exit 2' });
+    assert.match(missing.out, /FIX {2}Python 3 is needed, and was not found\. It comes with Apple's Command Line Tools\.\n\s*How: run: xcode-select --install[^]*problems=1/);
+    const withHq = run('yes', { 'xcode-select': 'exit 2' });
+    assert.match(withHq.out, /Apple's Command Line Tools are needed to build HQ[^]*problems=1/, 'said once');
+    for (const hq of ['yes', 'no']) {
+      for (const version of ['3.9', '3.15', '4.0']) assert.match(run(hq, { python3: `echo ${version}` }).out, new RegExp(`ok {3}Python ${version.replace('.', '\\.')}[^]*problems=0`));
+      for (const body of ['echo 3.8', 'echo 2.7', 'exit 1', "echo 'dyld: Library not loaded'"]) {
+        assert.match(run(hq, { python3: body }).out, /FIX {2}Python 3\.9 or newer is needed, and the one at \S*python3 is older or does not run\.\n\s*How: [^]*problems=1/, body);
+      }
+    }
+    const licence = { python3: "echo 'You have not agreed to the Xcode license agreements.'; exit 69" };
+    assert.match(run('no', licence).out, /licence has not been accepted, so Python does not run[^]*problems=1/);
+    assert.equal(missing.err + withHq.err + run('no', licence).err, '');
   });
 
   it('asks for macOS 13.5 only when the kit is used without HQ, and names both ways when HQ needs more', () => {

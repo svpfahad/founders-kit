@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { CalendarStatus, Call, DayEvent, HomeData, InterviewProgress, RunningItem } from '../../../shared/types.ts';
+import type { CalendarStatus, Call, CallForm, DayEvent, HomeData, InterviewProgress, RunningItem } from '../../../shared/types.ts';
 import { AutopilotControl, PausedBy } from '../components/autopilot.tsx';
 import { BriefButton, CalendarTag, calendarTag, howToJoin, JoinButton } from '../components/calls.tsx';
-import { AfterCall } from '../components/forms.tsx';
+import { AfterCall, MissedButton, useRest } from '../components/forms.tsx';
 import { IconCaution } from '../components/Icons.tsx';
 import { NeedsList } from '../components/needs.tsx';
 import { Updates } from '../components/updates.tsx';
@@ -49,12 +49,14 @@ function HomeBody({ data, now }: { data: HomeData; now: number }) {
   const nextId = data.nextUp ? `call-${data.nextUp.id}` : null;
   const needs = data.needs.filter((n) => n.id !== nextId);
   const later = data.nextUp ? data.calls.filter((c) => c.id !== data.nextUp?.id) : data.calls;
+  // Once the call at the top has started, the founder can say there that nobody came.
+  const started = data.forms.find((f) => f.callId === data.nextUp?.id && f.offers.includes('missed')) ?? null;
   return (
     <>
-      <NextUp call={data.nextUp} today={data.today} now={now} />
+      <NextUp call={data.nextUp} started={started} today={data.today} now={now} />
       <div className="home-cols">
         <div className="col-main">
-          <AfterCall forms={data.forms} now={now} />
+          <AfterCall forms={data.forms} top={started} now={now} />
           <section aria-labelledby="needs-h" className="section">
             {/* No count here: the sidebar and the menu bar carry the total, which also counts the call shown above. */}
             <SectionHead id="needs-h" title="Needs you" />
@@ -78,7 +80,10 @@ function HomeBody({ data, now }: { data: HomeData; now: number }) {
 /* Next up: the one raised surface                                     */
 /* ------------------------------------------------------------------ */
 
-function NextUp({ call, today, now }: { call: Call | null; today: DayEvent[]; now: number }) {
+function NextUp({ call, started, today, now }: { call: Call | null; started: CallForm | null; today: DayEvent[]; now: number }) {
+  // After "Didn't come" the next call stands here at once. That button itself comes in some minutes after the start:
+  // it is drawn on the left (.hero-missed), so that the other two keep their places.
+  const resting = useRest(`${call?.id ?? ''} ${started ? 'missed' : ''}`);
   if (!call) {
     const next = today.find((e) => (ms(e.end ?? e.start) ?? 0) > now);
     return (
@@ -124,8 +129,9 @@ function NextUp({ call, today, now }: { call: Call | null; today: DayEvent[]; no
         )}
       </div>
       <div className="hero-actions">
-        {!place && <JoinButton call={call} />}
-        <BriefButton call={call} />
+        {!place && <JoinButton call={call} disabled={resting} />}
+        <BriefButton call={call} disabled={resting} />
+        {started && <MissedButton form={started} className="btn hero-missed" disabled={resting} />}
       </div>
     </section>
   );

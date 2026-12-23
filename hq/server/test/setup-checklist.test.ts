@@ -69,7 +69,7 @@ describe('Edit setup', () => {
     const t = await saved(undefined, memory);
     const running = t.store.get<any>('control', null);
     running.channels.email = { on: false, changedAt: null };
-    t.store.set('control', { ...running, paused: null, forms: [{ id: 'f-000000', who: 'a-b' }], ticks: [{ id: 'd-000000' }] });
+    t.store.set('control', { ...running, paused: null, forms: [{ id: 'f-000000', who: 'a-b' }], misses: [{ id: 'm-000000', who: 'a-b' }], ticks: [{ id: 'd-000000' }] });
     t.store.set('setup.progress', { accounts: true, started: true, closed: true, welcome: false, taskSeenAt: null });
     fs.writeFileSync(CONTROL, 'Autopilot: RUNNING\n');
     const others = (): [string, string][] => Object.entries(snapshot(OUTREACH)).filter(([name]) => !name.endsWith('dashboard-control.md') && !name.startsWith('.kit'));
@@ -83,7 +83,7 @@ describe('Edit setup', () => {
     const state = t.store.get<any>('control', null);
     assert.equal(state.paused.until, null);
     assert.equal(state.channels.email.on, false);
-    assert.deepEqual([state.forms, state.ticks], [[], []]);
+    assert.deepEqual([state.forms, state.misses, state.ticks], [[], [], []]);
     const data = await after.data();
     assert.equal(data.state, 'checklist');
     assert.equal((await row(after, 'start')).done, false);

@@ -45,23 +45,23 @@ export function CalendarTag({ call }: { call: Call }) {
 }
 
 /** The join button for a call with a web link; nothing otherwise. */
-export function JoinButton({ call, className = 'btn btn-primary' }: { call: Call; className?: string }) {
+export function JoinButton({ call, className = 'btn btn-primary', disabled = false }: { call: Call; className?: string; disabled?: boolean }) {
   const j = call.join;
   if (j.kind !== 'link' || !isWebLink(j.url)) return null;
   // The button names where the link really goes: "Join on Meet", "Join on example.org".
   return (
-    <button type="button" className={className} onClick={() => openUrl(j.url)}>
+    <button type="button" className={className} disabled={disabled} onClick={() => openUrl(j.url)}>
       Join on {joinSite(j)}
     </button>
   );
 }
 
-export function BriefButton({ call, className = 'btn' }: { call: Call; className?: string }) {
+export function BriefButton({ call, className = 'btn', disabled = false }: { call: Call; className?: string; disabled?: boolean }) {
   const now = useNow();
   if (call.briefId) {
     const id = call.briefId;
     return (
-      <button type="button" className={className} onClick={() => openBrief(id)}>
+      <button type="button" className={className} disabled={disabled} onClick={() => openBrief(id)}>
         Brief
       </button>
     );

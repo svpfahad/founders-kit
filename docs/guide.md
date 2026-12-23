@@ -32,7 +32,7 @@ Words used on this page:
 ## The first three days
 
 - **The first reply comes.** The autopilot answers it at its next run. It may offer times or book a call. You see it in HQ under **Updates**. Read the conversation in Gmail.
-- **You want to answer yourself.** Answer in Gmail. The autopilot looks first, and does not answer when your message is the last one. Then type a note in HQ: "I answer (name) myself." Otherwise it can send a reminder later.
+- **You want to answer yourself.** Answer in Gmail. The autopilot looks first, and does not answer when your message is the last one. Then type a note in HQ: "I answer (name) myself." Otherwise it can send a reminder later. When it may write to the person again, type: "Go on with (name)."
 - **Someone says no.** You do nothing. [This is what happens](#the-people-you-write-to).
 - **Someone is annoyed.** [Do this](#when-someone-is-annoyed).
 - **A call is at a bad time.** [Move it](#a-call-is-booked-at-a-bad-time).
@@ -48,7 +48,7 @@ On the first day, read every message in Gmail's **Sent** folder.
 1. The next call, at the top. Is its script there?
 2. **Needs you**. When it says "Nothing needs you.", you are done.
 
-**Evening (about 5 minutes).** Look at **Needs you** again, and open your university mail. The autopilot normally reads only Gmail. If someone answered only to your university address, type a note in HQ with the name and what the person said.
+**Evening (about 5 minutes).** Look at **Needs you** again, and open your university mail. The autopilot normally reads only Gmail, and in every full run it also looks for real answers in Gmail's **Spam**. If someone answered only to your university address, type a note in HQ with the name and what the person said.
 
 **Updates** is news: a reply, a booking, a script that is ready. You don't have to do anything with it.
 
@@ -69,6 +69,8 @@ The autopilot reads your answers and notes at its next run. You can type a note 
 ### Before a call
 
 The evening before, check that the script is there. HQ calls it a **Brief**.
+
+You don't have to remind anybody. The autopilot sends one short reminder in the last hour and a half before each call (a little earlier if it runs only every 2 hours), and one more in the morning when the call is at 12:00 or later. It can't do that while the Mac sleeps. If you move a call, move its event in your calendar: the reminder goes by that.
 
 1. About 10 minutes before the call, press **Brief** in HQ. You see what to say from hello to goodbye, with 5 to 7 questions for this person.
 2. Read it once. Skip what you would never say.
@@ -138,6 +140,14 @@ What happens then:
 - Somebody sends a voice message or a file: the autopilot doesn't open it. It asks you to.
 - Before you switch this off again, wait until nobody has open questions. With the switch off, the autopilot no longer treats their answers as an interview.
 
+### When nobody came
+
+Wait 10 minutes in the call. Then press **Didn't come** in HQ. At its next run the autopilot writes down that this call did not happen and offers the person three new times. It doesn't ask why.
+
+- Don't write to the person as well. If you already did, that is fine: the autopilot sees it and doesn't offer times twice.
+- The chat with the person is yours, for example on WhatsApp: the autopilot only writes it down, and you offer the new time.
+- You pressed it by mistake: press **Undo**. HQ shows it until the next run starts. After that, type a note: "(Name) did come to the call." If the message with the new times is already out, write to the person yourself.
+
 ### After the call
 
 What happens depends on two choices you made on the screen **How it runs**.
@@ -147,13 +157,15 @@ What happens depends on two choices you made on the screen **How it runs**.
 - **You add it.** Put the transcript into the `interviews` folder inside your outreach folder: a text, Word, PDF or subtitle file. Put the person's name in the file name. A sound file alone does not work.
 - **Wispr Flow.** The autopilot takes the transcript from there. Wispr Flow must be connected to your Claude account.
 
+**Private talk is taken out first.** A recording can hold more than the interview: what you said to somebody in the room while you were muted, small talk before the greeting, private things about you, the other person or your families. The autopilot takes that out before it writes anything, and says on top of the transcript that something was left out. Every question and answer stays word for word, also what speaks against your idea. Your own file or recording stays as it is. Muting yourself in the call does not mute the recording, and the autopilot can miss something. So pause the recording when you talk to somebody else.
+
 **Who presses Submit in the portal**
 
 *You do (the normal choice):*
 
 1. Press **Prepare the entry** in HQ. Without the click, the autopilot does it by itself in a later full run.
 2. The autopilot writes the notes, fills in the draft in the portal, and stops.
-3. Open the draft in the portal. Compare it with the transcript. Correct it.
+3. Open the draft in the portal. Compare it with the transcript. Correct it, and look for private talk that is still in it.
 4. Press **Submit** in the portal.
 5. The autopilot sees this in a later full run and emails the confirmation form to the person.
 
@@ -255,7 +267,7 @@ You switch Email, LinkedIn and WhatsApp on and off in HQ, on **Outreach**. A swi
 
 | Channel | At the start | What the autopilot does there |
 |---|---|---|
-| Email | On | First emails, up to two reminders, replies, confirming calls. Your university address is always in Cc. Every email ends with a line that says your AI agent sent it. |
+| Email | On | First emails, up to two reminders, replies, confirming calls, a reminder before each call. Your university address is always in Cc. Every email ends with a line that says your AI agent sent it. |
 | LinkedIn | Off | Invitations, messages and replies. While it is off, the autopilot opens LinkedIn only to read answers from people it wrote to there before. |
 | WhatsApp | Off | One first contact (two short messages), only to people who gave you their number or asked for WhatsApp. After that the chat is yours. |
 | Apollo | Off | A website with work addresses of people in companies. The autopilot uses credits your account already has and never buys any. Leave it off if you have no account. |
@@ -271,7 +283,7 @@ Calls are on Google Meet, or on the other person's own Zoom or Teams link.
 | Emails in 24 hours | 50 | 100 | 200 |
 | New LinkedIn contacts a day | 7 | 15 | 20 |
 
-The email limit holds back first emails and reminders. Answers and confirmations can go above it, but never above 200.
+The email limit holds back first emails and reminders to people who don't answer. Answers, confirmations and the reminder before a call can go above it, but never above 200.
 
 **Why not more email?** [Google says](https://support.google.com/mail/answer/22839) that Gmail can stop your sending when you send more than 500 emails in a day, or when many emails go to addresses that don't work. A blocked account also stops your other email. Fewer and more personal messages are safer.
 
@@ -366,7 +378,7 @@ They are real people, and they give you their time for free.
 - **Be honest.** Every message must be true: who you are, and why you ask. Every email says in its last line that your AI agent sent it. If someone asks by email whether an AI writes, the autopilot says yes, and that you do the interview yourself. LinkedIn and WhatsApp messages don't have this line. If someone asks there, the autopilot does not answer and asks you. Tell them the truth.
 - **A plain no.** The autopilot thanks the person and asks once whether a colleague would talk. Then it stops.
 - **"Don't contact me", in any words.** It sends nothing more, not even a goodbye, and marks the person. If it can't tell who the person speaks for, it leaves the whole organisation alone. It can misread a message, so read the replies in Gmail yourself.
-- **Silence.** People who never answered get up to two short reminders: the first after 3 days or more, the second 4 days or more after that. People who answered and then went quiet get one after 24 hours, and one 48 hours later.
+- **Silence.** People who never answered get up to two short reminders: the first after 3 days or more, the second 4 days or more after that. People who answered and then went quiet get one a day later, and one 2 days after that. People who missed their call are offered new times, and hear from the autopilot again after 2 days.
 - **You can mark someone yourself.** Send a note in HQ: "Do not contact (name) at (organisation)." For people you know before you start, use **Never write to** in the setup.
 - **Where addresses come from.** Normally from a page where the organisation itself shows them. The page is in the column `source_url` of `prospects.csv`, in your outreach folder. There are two exceptions: someone names a colleague at the same organisation, or you switched on Apollo, which has its own database. The autopilot is told never to guess an address. Don't add private addresses or lists you got from someone else.
 
@@ -492,7 +504,7 @@ bash hq/scripts/doctor.sh
 |---|---|---|
 | GitHub says the page is not found | The link has a mistake in it, or the page was moved | Copy the whole link again, or ask the person who sent it to you. |
 | "Node 24 or newer is needed" | Node is missing or old | Install the LTS version from [nodejs.org](https://nodejs.org/en/download). Open a **new** Terminal window. Run the setup again. |
-| "Apple's Command Line Tools are needed", or "HQ needs Swift 6.2 or newer" | Apple's tools are missing or old | Update macOS to 15.6 or newer. Then run `xcode-select --install`, or update the tools in **System Settings**, **General**, **Software Update**. |
+| "Apple's Command Line Tools are needed", "Python 3 is needed", or "HQ needs Swift 6.2 or newer" | Apple's tools are missing or old | Update macOS to 15.6 or newer. Then run `xcode-select --install`, or update the tools in **System Settings**, **General**, **Software Update**. |
 | "The kit is in Downloads" | HQ needs a place that stays | Move the folder to your home folder. Run the setup there. |
 | The setup says that your account cannot install HQ | Only an administrator of the Mac can install apps | Ask the person who manages the Mac, or [use the kit without HQ](#without-hq). |
 | The task's row in the list of first steps gets no tick | The permission mode or the folder is not set | In the Claude app: **Code**, **Scheduled**, the task, **Edit**. Set the mode to **Auto** and the folder to your outreach folder. |
@@ -521,7 +533,7 @@ You can use the kit without the dashboard, for example when HQ cannot be built o
 cd ~/founders-kit
 ```
 
-2. Run the checks. This needs Node, but not Apple's tools:
+2. Run the checks. You need Node and Apple's Command Line Tools here too ([step 3](../README.md#quick-start) says how to get them): the autopilot uses the Python that comes with the tools. Without an administrator account, ask the person who manages the Mac to install both.
 
 ```
 bash setup.sh --without-hq
@@ -535,7 +547,7 @@ bash setup.sh --without-hq
 
 Nothing is sent until you switch the task on yourself in the Claude app. Claude tells you when it is ready.
 
-What is different: there is no **Needs you** list and there are no buttons. Read the part "Waiting on the founder" in `autopilot-state.md`, in your outreach folder, once a day.
+What is different: there is no **Needs you** list and there are no buttons. Read the part "Waiting on the founder" in `autopilot-state.md`, in your outreach folder, once a day. When somebody didn't come to a call, write a line in the same file, under "Do first": `- [ ] (name) did not come to the call`. The next full run offers new times.
 
 **To pause without HQ:** open `dashboard-control.md` in your outreach folder with TextEdit. Change `Autopilot: RUNNING` to `Autopilot: PAUSED` and save. The same file has the switches for the channels, `ON` or `OFF`. If you use HQ, use its buttons instead. A pause that you write into this file still counts there, and only **Resume** in HQ ends it.
 

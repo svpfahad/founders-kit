@@ -1126,6 +1126,47 @@ describe('mergeCalendar: what the calendar says about a match', () => {
   });
 });
 
+describe('mergeCalendar: a call nobody came to', () => {
+  // Mon 21 Dec, 12:00 in Riyadh; the call was due at 11:45.
+  const NOTE = 'The call did not happen: Dr. Lina Marsh did not join on Mon 21 Dec 11:45 Riyadh (Sara).';
+  const booked = () => bookings(row('Dr. Lina Marsh', '2026-12-21', '11:45', MEET, 'marsh@example.org', 'Test Org', NOTE));
+
+  it('stays over while its event is still in the calendar', () => {
+    assert.deepEqual([must(booked()[0]).call.status, must(booked()[0]).call.missed], ['past', true]);
+    for (const events of [
+      [],
+      [ev({ title: 'Interview: Dr. Lina Marsh', start: '2026-12-21T11:45:00+03:00', location: MEET })],
+      [ev({ title: 'Interview: Dr. Lina Marsh', start: '2026-12-21T11:45:00+03:00', minutes: 60, location: MEET })],
+      [ev({ title: 'Interview: Dr. Lina Marsh', start: '2026-12-21T11:45:00+03:00', location: MEET, status: 'cancelled' })],
+    ]) {
+      const { call } = must(merge(booked(), events).bookings[0]);
+      assert.deepEqual([call.status, call.missed], ['past', true], JSON.stringify(events[0]?.status));
+    }
+  });
+
+  it('is a new call once the founder moved its event to a new time', () => {
+    const { call } = must(merge(booked(), [ev({ title: 'Interview: Dr. Lina Marsh', start: '2026-12-22T10:00:00+03:00', location: MEET })]).bookings[0]);
+    assert.deepEqual([call.status, call.missed, call.calendarFlag, iso(call.start)], ['upcoming', undefined, 'moved', '2026-12-22T07:00:00.000Z']);
+  });
+});
+
+describe('mergeCalendar: a call that was moved in the calendar, and nobody came', () => {
+  // Mon 21 Dec, 12:00 in Riyadh. The bookings say 10:00, the calendar 11:15.
+  const event = ev({ title: 'Interview: Dr. Lina Marsh', start: '2026-12-21T11:15:00+03:00', location: MEET });
+  const at = (notes: string) => bookings(row('Dr. Lina Marsh', '2026-12-21', '10:00', MEET, 'marsh@example.org', 'Test Org', notes));
+
+  it('is over once the notes name the time in the calendar', () => {
+    const { call } = must(merge(at('The call did not happen: Dr. Lina Marsh did not join on Mon 21 Dec 11:15 Riyadh (Sara, 21 Dec 2026).'), [event]).bookings[0]);
+    assert.deepEqual([call.status, call.missed, call.calendarFlag], ['past', true, 'moved']);
+  });
+
+  it('is not when they name another time, or nothing', () => {
+    for (const notes of ['The call did not happen: Dr. Lina Marsh did not join on Mon 21 Dec 10:00 Riyadh (Sara, 21 Dec 2026).', '']) {
+      assert.equal(must(merge(at(notes), [event]).bookings[0]).call.missed, undefined, notes);
+    }
+  });
+});
+
 describe('mergeCalendar: the flag that goes with each note', () => {
   const flagOf = (b: ReturnType<typeof bookings>, events: CalEvent[], at = 0) => must(merge(b, events).bookings[at]).call.calendarFlag;
   const plain = () => bookings(row('Prof. Dana Whitfield', '2026-12-24', '13:00', MEET));

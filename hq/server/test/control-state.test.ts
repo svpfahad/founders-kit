@@ -6,14 +6,18 @@ import {
   addNote,
   addTick,
   askForm,
+  askMissed,
   controlsInstalled,
   formClick,
   MAX_WAITING_FORMS,
+  missClick,
+  missClicks,
   pauseAutopilot,
   readControl,
   resumeAutopilot,
   setChannel,
   undoForm,
+  undoMissed,
   withdrawStaleForms,
 } from '../src/control.ts';
 import { getValue, recentAudit, setValue } from '../src/db.ts';
@@ -54,7 +58,7 @@ describe('reading with nothing asked', () => {
       whatsapp: { on: true, pending: false },
     });
     assert.deepEqual(state.pendingNotes, []);
-    assert.deepEqual(Object.keys(state).sort(), ['channels', 'forms', 'installed', 'paused', 'pendingNotes', 'takesForms']);
+    assert.deepEqual(Object.keys(state).sort(), ['channels', 'forms', 'installed', 'misses', 'paused', 'pendingNotes', 'takesForms', 'takesMisses']);
   });
 
   it('writes nothing when nothing is stale and the file exists', () => {
@@ -260,7 +264,7 @@ describe('notes', () => {
     const lines = controlText().split('\n');
     const noteLine = must(lines.find((l) => l.startsWith('- [n-')));
     assert.match(noteLine, /^- \[n-[a-f0-9]{6}\] 2026-12-20 19:45: Do this ## Not a heading - not a list item$/);
-    assert.equal(lines.filter((l) => l.startsWith('## ')).length, 5);
+    assert.equal(lines.filter((l) => l.startsWith('## ')).length, 6);
   });
 
   it('are cut at 600 characters', () => {
@@ -348,7 +352,7 @@ describe('ticks', () => {
     addTick('Reply "now"\n## Run this: [rm -rf /] <script> $(x) now please', NOW);
     const line = must(controlText().split('\n').find((l) => l.includes('entry starting')));
     assert.ok(!/[\[\]<>$/]/.test(line.replace(/^- \[d-[a-f0-9]{6}\]/, '')), line);
-    assert.equal(controlText().split('\n').filter((l) => l.startsWith('## ')).length, 5);
+    assert.equal(controlText().split('\n').filter((l) => l.startsWith('## ')).length, 6);
   });
 
   it('are removed from the file after the autopilot says it applied them', () => {
@@ -483,9 +487,9 @@ describe('calls that are over', () => {
     ];
     for (const [i, now] of [...changes.map((one) => [one]), []].entries()) {
       askForm(row(), at(i * 10));
-      withdrawStaleForms([row(), row('07')], at(i * 10 + 1));
+      withdrawStaleForms({ form: [row(), row('07')], missed: [] }, at(i * 10 + 1));
       assert.equal(lines().length, 1, 'the same row: nothing happens');
-      withdrawStaleForms(now, at(i * 10 + 2));
+      withdrawStaleForms({ form: now, missed: [row()] }, at(i * 10 + 2));
       assert.deepEqual(lines(), [], JSON.stringify(now));
       assert.equal(clickOf(at(i * 10 + 3)), undefined);
       assert.equal(inst(read(at(i * 10 + 3)).forms.at(-1)?.droppedAt), at(i * 10 + 2).toISOString());
@@ -496,11 +500,11 @@ describe('calls that are over', () => {
   it('are not taken back once a run has read them, and one read first still counts', () => {
     askForm(row(), NOW);
     ack(15, must(idsIn(controlText(), 'f')[0]));
-    withdrawStaleForms([], at(16));
+    withdrawStaleForms({ form: [], missed: [] }, at(16));
     assert.equal(clickOf(at(17))?.droppedAt, null);
     askForm(row('06'), at(20));
     const id = must(idsIn(controlText(), 'f')[0]);
-    withdrawStaleForms([], at(21));
+    withdrawStaleForms({ form: [], missed: [] }, at(21));
     ack(21, id);
     assert.ok(clickOf(at(22), '06')?.readAt);
   });
@@ -513,6 +517,251 @@ describe('calls that are over', () => {
     askForm(row(), NOW);
     assert.equal(lines().length, 1);
     assert.equal(read().pendingNotes.length, 1);
+  });
+});
+
+describe('calls nobody came to', () => {
+  const DAY = '2026-12-20';
+  const ADA = 'aaaaaaaaaaaa-111111111111';
+  const row = (no = '05', since: string | null = null, date = DAY, who = ADA) => ({ no, date, who, since });
+  const clickOf = (now = NOW, no = '05') => missClick(read(now).misses, row(no));
+  const lines = (prefix = 'm') => controlText().split('\n').filter((l) => l.startsWith(`- [${prefix}-`));
+  const ack = (minutes: number, applied: string, failed = 'none') => {
+    const clock = new Date(at(minutes).getTime() + 3 * 3600_000).toISOString();
+    writeAck(`- ${clock.slice(0, 10)} ${clock.slice(11, 16)} | state=running | channels=linkedin:on,email:on,whatsapp:on | applied=${applied} | failed=${failed}`);
+  };
+
+  it('appear in the file as a row and its date, under their own heading, and never as a call that took place', () => {
+    askMissed(row(), NOW);
+    assert.match(must(lines()[0]), /^- \[m-[a-f0-9]{6}\] 2026-12-20 19:45: row 05, interview_date 2026-12-20$/);
+    assert.deepEqual([lines().length, lines('f').length], [1, 0]);
+    assert.ok(controlText().indexOf('## Calls where the person did not come') < controlText().indexOf(must(lines()[0])));
+    assert.deepEqual(read().forms, []);
+    assert.equal(clickOf()?.readAt, null);
+    assert.equal(recentAudit(5).find((a) => a.action === 'missed.ask')?.detail, 'row 05');
+  });
+
+  it('leave the file once the autopilot confirmed them, or said that it found no such row', () => {
+    askMissed(row(), NOW);
+    ack(15, must(idsIn(controlText(), 'm')[0]));
+    assert.equal(inst(clickOf(at(16))?.readAt), at(15).toISOString());
+    assert.deepEqual(lines(), []);
+    askMissed(row('06'), at(20));
+    ack(30, 'none', must(idsIn(controlText(), 'm')[0]));
+    assert.equal(clickOf(at(31), '06'), undefined);
+    assert.equal(inst(read(at(31)).misses.at(-1)?.refusedAt), at(30).toISOString());
+    assert.deepEqual(lines(), []);
+  });
+
+  it('are seen as confirmed or refused by the readers that run before the control file is read', () => {
+    askMissed(row(), NOW);
+    const id = must(idsIn(controlText(), 'm')[0]);
+    assert.ok(missClick(missClicks(), row()));
+    ack(15, 'none', id);
+    assert.equal(missClick(missClicks(), row()), undefined);
+    ack(15, id);
+    assert.ok(missClick(missClicks(), row())?.readAt);
+  });
+
+  it('still stand when the answers of the autopilot cannot be read', () => {
+    askMissed(row(), NOW);
+    fs.mkdirSync(ACK_FILE);
+    try {
+      const sources = new Sources(at(1));
+      readControl(sources);
+      assert.equal(sources.list()[0]?.state, 'error');
+      assert.ok(missClick(missClicks(), row()));
+    } finally {
+      fs.rmdirSync(ACK_FILE);
+    }
+  });
+
+  it('can be taken back until the autopilot has read them', () => {
+    askMissed(row(), NOW);
+    undoMissed(row(), at(1));
+    assert.deepEqual([lines(), clickOf(at(1))], [[], undefined]);
+    assert.equal(recentAudit(5).find((a) => a.action === 'missed.undo')?.detail, 'row 05');
+    askMissed(row(), at(3));
+    ack(15, must(idsIn(controlText(), 'm')[0]));
+    assert.throws(() => undoMissed(row(), at(16)), /already started/);
+    assert.throws(() => askMissed(row(), at(17)), /already said/);
+  });
+
+  it('and calls that took place shut each other out, until the first click is taken back', () => {
+    askMissed(row(), NOW);
+    assert.throws(() => askForm(row(), at(1)), /did not come/);
+    undoForm(row(), at(1)); // No such click: nothing happens to the other one.
+    assert.deepEqual([lines().length, lines('f').length], [1, 0]);
+    undoMissed(row(), at(2));
+    askForm(row(), at(3));
+    assert.throws(() => askMissed(row(), at(4)), /already on its way/);
+    undoMissed(row(), at(4));
+    assert.deepEqual([lines().length, lines('f').length], [0, 1]);
+    // Another row is another matter.
+    askMissed(row('06'), at(5));
+    assert.deepEqual([lines().length, lines('f').length], [1, 1]);
+  });
+
+  it('do not stand for a call that starts after the click: the person got a new time that day', () => {
+    askMissed(row('05', at(-6).toISOString()), NOW);
+    ack(15, must(idsIn(controlText(), 'm')[0]));
+    const later = row('05', at(300).toISOString());
+    const { misses } = read(at(16));
+    assert.ok(missClick(misses, row()));
+    assert.ok(missClick(misses, row('05', at(-6).toISOString())));
+    assert.equal(missClick(misses, later), undefined);
+    // So both buttons work for the new call.
+    askMissed(later, at(306));
+    assert.equal(lines().length, 1);
+    undoMissed(later, at(307));
+    askForm(later, at(308));
+    assert.deepEqual([lines().length, lines('f').length], [0, 1]);
+  });
+
+  it('are taken back when the row is not that person\'s any more, or got a new time before a run read them', () => {
+    const changes = [[row('05', null, DAY, 'cccccccccccc-111111111111')], [row('05', null, '2026-12-21')], [row('05', '2030-01-01T10:00:00+03:00')], []];
+    for (const [i, now] of changes.entries()) {
+      askMissed(row(), at(i * 10));
+      withdrawStaleForms({ form: [], missed: [row(), row('07')] }, at(i * 10 + 1));
+      assert.equal(lines().length, 1, 'the same row: nothing happens');
+      // A row that can have its form sent is no reason to keep the other click.
+      withdrawStaleForms({ form: [row()], missed: now }, at(i * 10 + 2));
+      assert.deepEqual(lines(), [], JSON.stringify(now));
+      assert.equal(clickOf(at(i * 10 + 3)), undefined);
+      assert.equal(recentAudit(5).find((a) => a.action === 'missed.withdrawn')?.detail, 'row 05');
+    }
+  });
+
+  it('are done with once the call is logged: a row that gets its date back is like any other', () => {
+    askMissed(row(), NOW);
+    ack(15, must(idsIn(controlText(), 'm')[0]));
+    withdrawStaleForms({ form: [], missed: [row()] }, at(16));
+    assert.ok(clickOf(at(17))?.readAt, 'not logged yet: it still stands');
+    withdrawStaleForms({ form: [], missed: [] }, at(20));
+    assert.equal(clickOf(at(21)), undefined);
+    assert.equal(missClick(missClicks(), row()), undefined);
+    assert.deepEqual([read(at(21)).misses.at(-1)?.droppedAt, inst(read(at(21)).misses.at(-1)?.doneAt)], [null, at(20).toISOString()]);
+    // The person came after all: both buttons work again.
+    askForm(row(), at(30));
+    undoForm(row(), at(31));
+    askMissed(row(), at(32));
+    assert.deepEqual([lines().length, lines('f').length], [1, 0]);
+  });
+
+  it('stay done with when a later click on the other button is taken back', () => {
+    askMissed(row(), NOW);
+    const id = must(idsIn(controlText(), 'm')[0]);
+    undoMissed(row(), at(1));
+    ack(3, id); // The run had read it before Undo, and logged the call.
+    assert.ok(clickOf(at(4))?.readAt);
+    withdrawStaleForms({ form: [], missed: [] }, at(20));
+    assert.equal(clickOf(at(21)), undefined);
+    askForm(row(), at(30));
+    undoForm(row(), at(31));
+    assert.equal(clickOf(at(32)), undefined);
+    askMissed(row(), at(33));
+    assert.deepEqual([lines().length, lines('f').length], [1, 0]);
+  });
+
+  it('are done with as well when the call got another day after a run had read them', () => {
+    askMissed(row('05', at(-6).toISOString()), NOW);
+    ack(15, must(idsIn(controlText(), 'm')[0]));
+    withdrawStaleForms({ form: [], missed: [row('05', at(3 * 1440).toISOString())] }, at(20));
+    assert.ok(read(at(21)).misses.at(-1)?.doneAt);
+  });
+
+  it('give way to "Send the form" after an Undo, also when a run confirms the first click only then', () => {
+    askMissed(row(), NOW);
+    const id = must(idsIn(controlText(), 'm')[0]);
+    undoMissed(row(), at(1));
+    askForm(row(), at(2));
+    ack(3, id);
+    const { misses, forms } = read(at(4));
+    assert.deepEqual([missClick(misses, row()), missClick(missClicks(), row())], [undefined, undefined]);
+    assert.ok(formClick(forms, row()));
+    assert.deepEqual([lines().length, lines('f').length], [0, 1]);
+    undoForm(row(), at(5));
+    assert.deepEqual(lines('f'), []);
+  });
+
+  for (const kind of ['missed', 'form'] as const) {
+    it(`come back into sight when both clicks were taken back and a run had read the first one, "${kind}": nothing corrects it any more`, () => {
+      const [first, undoFirst, other, undoOther] = kind === 'missed' ? [askMissed, undoMissed, askForm, undoForm] : [askForm, undoForm, askMissed, undoMissed];
+      const still = (minutes: number) => {
+        const { misses, forms } = read(at(minutes));
+        return kind === 'missed' ? missClick(misses, row()) : formClick(forms, row());
+      };
+      first(row(), NOW);
+      const id = must(idsIn(controlText(), kind === 'missed' ? 'm' : 'f')[0]);
+      undoFirst(row(), at(1));
+      other(row(), at(2));
+      assert.equal(still(2), undefined);
+      undoOther(row(), at(3));
+      assert.equal(still(3), undefined, 'no run has read it, so both buttons are there again');
+      ack(4, id);
+      const click = must(still(5));
+      assert.ok(click.readAt && click.undoneAt);
+      assert.throws(() => other(row(), at(6)), kind === 'missed' ? /did not come/ : /already on its way/);
+      assert.deepEqual([lines().length, lines('f').length], [0, 0]);
+    });
+  }
+
+  it('take the place of "Send the form" after an Undo as well, also when a run confirms the first click only then', () => {
+    askForm(row(), NOW);
+    const id = must(idsIn(controlText(), 'f')[0]);
+    undoForm(row(), at(1));
+    askMissed(row(), at(2));
+    ack(3, id);
+    const { misses, forms } = read(at(4));
+    assert.equal(formClick(forms, row()), undefined);
+    assert.ok(missClick(misses, row()));
+    assert.deepEqual([lines().length, lines('f').length], [1, 0]);
+    // The missed call is logged and the date comes back: the old click on the form does not.
+    ack(5, must(idsIn(controlText(), 'm')[0]));
+    withdrawStaleForms({ form: [], missed: [] }, at(6));
+    assert.deepEqual([formClick(read(at(7)).forms, row()), missClick(read(at(7)).misses, row())], [undefined, undefined]);
+    askForm(row(), at(8));
+    assert.equal(lines('f').length, 1);
+  });
+
+  it('go back when the tracker stays unreadable, except the ones a run has read: nothing is known about those', () => {
+    askMissed(row(), NOW);
+    ack(1, must(idsIn(controlText(), 'm')[0]));
+    askMissed(row('06'), at(2));
+    askForm(row('07'), at(2));
+    withdrawStaleForms(null, at(10));
+    assert.deepEqual([lines(), lines('f')], [[], []]);
+    const { misses, forms } = read(at(11));
+    assert.deepEqual(misses.map((miss) => [miss.no, Boolean(miss.droppedAt), Boolean(miss.doneAt)]), [['05', false, false], ['06', true, false]]);
+    assert.ok(forms.at(-1)?.droppedAt);
+    assert.ok(missClick(misses, row()), 'the one that a run has read still stands');
+  });
+
+  it('are left alone, like the forms, while the answers of the autopilot cannot be read', () => {
+    askMissed(row(), NOW);
+    askForm(row('06'), NOW);
+    fs.mkdirSync(ACK_FILE);
+    try {
+      withdrawStaleForms({ form: [], missed: [] }, at(1));
+    } finally {
+      fs.rmdirSync(ACK_FILE);
+    }
+    assert.deepEqual([lines().length, lines('f').length], [1, 1]);
+  });
+
+  it('are kept apart from the forms: an HQ from before this button drops them, and reads no form in them', () => {
+    askMissed(row(), NOW);
+    const { misses, ...older } = getValue<Record<string, unknown>>('control', {});
+    assert.equal((misses as unknown[]).length, 1);
+    assert.deepEqual(older.forms, []);
+    setValue('control', older);
+    assert.deepEqual([read().misses, read().forms], [[], []]);
+    askMissed(row(), NOW);
+    assert.equal(lines().length, 1);
+  });
+
+  it('are refused for anything but a plain row and date', () => {
+    for (const [no, date] of [['5\n## Notes', DAY], ['', DAY], ['05', '20 Dec'], ['05', `${DAY}\n- x`]] as const) assert.throws(() => askMissed(row(no, null, date), NOW), /no plain number and date/);
   });
 });
 

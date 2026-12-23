@@ -3,7 +3,7 @@ import './helpers/env-copy.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { beforeEach, describe, it, mock } from 'node:test';
-import { addNote, addTick, askForm, endPause, hasStep, pauseAutopilot, readControl, readsControlFile, resumeAutopilot, said, setChannel } from '../src/control.ts';
+import { addNote, addTick, askForm, askMissed, endPause, hasStep, pauseAutopilot, readControl, readsControlFile, resumeAutopilot, said, setChannel } from '../src/control.ts';
 import { database, getValue, recentAudit } from '../src/db.ts';
 import { Sources } from '../src/readers/sources.ts';
 import { AUTOPILOT_SKILL, CONTROL_FILE, controlText, installControls, STAGE02_DIR, startRunning, stepText } from './helpers/control.ts';
@@ -81,6 +81,7 @@ describe('a stop that HQ did not write', () => {
       ['a channel switch', () => setChannel('email', false, at(1))],
       ['a tick', () => addTick('Entry that is done now', at(1))],
       ['a form', () => askForm({ no: '05', date: '2026-12-20', who: 'aaaaaaaaaaaa-111111111111' }, at(1))],
+      ['a missed call', () => askMissed({ no: '06', date: '2026-12-20', who: 'bbbbbbbbbbbb-222222222222' }, at(1))],
       ['a pause with an end', () => pauseAutopilot('hour', at(1))],
     ];
     for (const [name, click] of clicks) {
@@ -451,5 +452,15 @@ describe('a folder that macOS does not let HQ look into', () => {
     } finally {
       fs.chmodSync(STAGE02_DIR, 0o700);
     }
+  });
+});
+
+describe('the instructions the kit writes', () => {
+  it('name every part of the file by the heading HQ writes', () => {
+    const step = fs.readFileSync(new URL('../../scripts/autopilot-step0.template.md', import.meta.url), 'utf8');
+    pauseAutopilot('open', NOW);
+    const headings = controlText().split('\n').filter((text) => text.startsWith('## '));
+    assert.equal(headings.length, 6);
+    for (const heading of headings) assert.ok(step.includes(`"${heading}"`), heading);
   });
 });

@@ -31,6 +31,8 @@ export interface ControlSeed {
     refusedAt: Iso | null;
     droppedAt: Iso | null;
   }>;
+  /** The clicks on "Didn't come". What an HQ from before that button stored has none. */
+  misses?: ControlSeed['forms'];
 }
 
 export interface Store {
@@ -61,6 +63,7 @@ export function pausedSeed(channels: Partial<KitConfig['channels']> | undefined,
     notes: [],
     ticks: [],
     forms: [],
+    misses: [],
   };
 }
 
@@ -148,7 +151,7 @@ export function pauseForMove(
   const previous = stored(deps.store);
   const previousDigest = deps.store.get<string>('controlDigest', '');
   const seed: ControlSeed = previous
-    ? { ...previous, paused: withoutEnd(previous.paused, input.now), ticks: [], forms: [] }
+    ? { ...previous, paused: withoutEnd(previous.paused, input.now), ticks: [], forms: [], misses: [] }
     : pausedSeed(input.channels, input.now, newDatabase(deps.store));
   const text = deps.renderControl(seed, input.now);
   const written: Array<{ file: string; bytes: Buffer; mode: number }> = [];
@@ -258,7 +261,7 @@ export function planAtSave(
     return planFor(deps, input.folder, seed, { fresh: false, write: true, store: true, now: input.now });
   }
   // Another folder starts paused. Ticked entries and clicked rows name things in the old folder's files.
-  const seed = moved ? { ...have, paused: withoutEnd(have.paused, input.now), ticks: [], forms: [] } : have;
+  const seed = moved ? { ...have, paused: withoutEnd(have.paused, input.now), ticks: [], forms: [], misses: [] } : have;
   return planFor(deps, input.folder, seed, { fresh: false, write: moved, store: moved, now: input.now });
 }
 

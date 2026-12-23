@@ -9,7 +9,7 @@ import { PATHS, STAGE02 } from '../config.ts';
 import { Cache, exists, readText, shortId, signature, SourceError } from '../lib/files.ts';
 import { CALL_SERVICES, clip, findLink, plainName } from '../lib/text.ts';
 import { isoOrNull, parseStamp, riyadhClock, riyadhLabel, riyadhMidnight, toIso } from '../lib/time.ts';
-import type { Booking } from './bookings.ts';
+import { saysMissed, type Booking } from './bookings.ts';
 import { cleanLine } from './feed.ts';
 
 export const CALENDAR_MAX_BYTES = 2 * 1024 * 1024;
@@ -719,6 +719,13 @@ export function mergeCalendar(bookings: Booking[], data: CalendarData | null, no
     call.calendarNote = note;
     call.calendarFlag = flag;
     call.status = start && end ? statusFor(end, now) : 'unscheduled';
+    // The notes name the day and time nobody came to. For an event the founder has moved since, that is a
+    // new call. For one that was moved before nobody came, the notes name the time in the calendar.
+    if (flag === 'moved') {
+      if (start !== null && start.getTime() <= now.getTime() && saysMissed(booking.notes, start)) call.missed = true;
+      else delete call.missed;
+    }
+    if (call.missed) call.status = 'past';
     return { ...booking, call, start };
   });
 
@@ -741,6 +748,7 @@ export function mergeCalendar(bookings: Booking[], data: CalendarData | null, no
       start: event.start,
       row: row++,
       email: '',
+      notes: '',
       call: {
         id: shortId('call-calendar', event.id),
         person: after || event.title,

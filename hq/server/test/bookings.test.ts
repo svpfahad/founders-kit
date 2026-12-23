@@ -5,7 +5,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { PATHS } from '../src/config.ts';
 import { SourceError } from '../src/lib/files.ts';
-import { briefFor, orderCalls, parseBookings, readBookings, readBriefs, type Brief } from '../src/readers/bookings.ts';
+import { briefFor, orderCalls, parseBookings, readBookings, readBriefs, saysMissed, type Brief } from '../src/readers/bookings.ts';
 import { stage02Text } from './helpers/paths.ts';
 import { must } from './helpers/util.ts';
 
@@ -254,6 +254,79 @@ describe('parseBookings: the fixture file', () => {
       bookings.map((b) => b.row),
       [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     );
+  });
+});
+
+describe('parseBookings: a call nobody came to', () => {
+  // Tue 4 Mar 2031, 10:00 in Riyadh.
+  const START = new Date('2031-03-04T07:00:00Z');
+  const DURING = new Date('2031-03-04T07:08:00Z');
+  const NOTE = 'The call did not happen: Dr. Test Person did not join on Tue 4 Mar 10:00 Riyadh (Sara, 4 Mar 2031). New times sent by email 4 Mar 10:25: Wed 5 Mar 11:00.';
+
+  it('is over at once, also while its half hour still runs', () => {
+    const call = oneRow({ notes: NOTE }, DURING);
+    assert.deepEqual([call.status, call.missed], ['past', true]);
+    const other = oneRow({ notes: 'Booked by email.' }, DURING);
+    assert.deepEqual([other.status, other.missed, 'missed' in other], ['upcoming', undefined, false]);
+  });
+
+  it('is only the call of that day and time: a new time in the same row is a new call', () => {
+    const before = `Booked again by email 4 Mar 12:02, she picked Wed 5 Mar 11:00. ${NOTE}`;
+    for (const cells of [{ date: '2031-03-05', time: '11:00' }, { time: '16:00' }, { date: '2031-04-04' }]) {
+      for (const now of [DURING, new Date('2031-05-01T09:00:00Z')]) {
+        assert.equal(oneRow({ ...cells, notes: before }, now).missed, undefined, JSON.stringify(cells));
+      }
+    }
+    assert.equal(oneRow({ notes: before }, DURING).missed, true);
+    // Missed a second time.
+    const twice = `The call did not happen: she did not join on Wed 5 Mar 11:00 Riyadh. ${NOTE}`;
+    assert.equal(oneRow({ date: '2031-03-05', time: '11:00', notes: twice }, new Date('2031-03-05T08:10:00Z')).missed, true);
+  });
+
+  it('is never one that is still to come, or that has no time', () => {
+    assert.deepEqual([oneRow({ notes: NOTE }, new Date('2031-03-04T06:59:00Z')).status, oneRow({ notes: NOTE }, new Date('2031-03-04T06:59:00Z')).missed], ['upcoming', undefined]);
+    assert.deepEqual([oneRow({ time: '', notes: NOTE }, DURING).status, oneRow({ time: '', notes: NOTE }, DURING).missed], ['unscheduled', undefined]);
+  });
+
+  it('is read from the sentence the autopilot writes, and from nothing looser', () => {
+    for (const says of [
+      'the call did not happen: Dr. A. Person (KSU) did not join on Tue 4 Mar 10:00 Riyadh and no new time could be agreed',
+      'Questions sent instead. The call did not happen: he did not join on Tuesday 4 March 2031, 10:00',
+      'The call did not happen: she did not come on Tue 4 Mar 10:00 Riyadh',
+      'THE CALL DID NOT HAPPEN: they did not show up on 4 Mar 10:00',
+      NOTE.replace(/ (\d{1,2}:\d{2})/, ' at $1'),
+    ]) assert.equal(saysMissed(says, START), true, says);
+    for (const says of [
+      '',
+      'The call did not happen. New times sent by email 4 Mar 10:00',
+      'The call did not happen: moved by them; new time Tue 4 Mar 10:00',
+      'He did not join on Tue 4 Mar 10:00',
+      'The call did not happen: he did not join on Tue 4 Mar 10:00'.replace('2031', '').replace('4 Mar', '4 Mar 2030'),
+      'The call did not happen: he did not join on Tue 4 Mar 11:00',
+      'The call did not happen: he did not join',
+      'Did the call happen? She did not join on Tue 4 Mar 10:00',
+    ]) assert.equal(saysMissed(says, START), false, says);
+  });
+
+  it('is read from the very words the autopilot is told to write', () => {
+    // The example in the instructions, with a name where the renderer puts the founder's.
+    const rules = fs.readFileSync(new URL('../../../outreach/no-show.template.md', import.meta.url), 'utf8').replace(/\{\{[^{}]+\}\}/g, 'Sara');
+    const said = [...rules.matchAll(/`(The call did not happen: [^`]+)`/g)].map((m) => m[1] as string);
+    assert.ok(said.length > 0, 'the instructions quote the sentence');
+    for (const sentence of said) {
+      const [, day, month, clock, year] = must(/ (\d{1,2}) ([A-Z][a-z]{2}) (\d{2}:\d{2}) Riyadh \(Sara, \d{1,2} [A-Z][a-z]{2} (\d{4})\)/.exec(sentence), sentence);
+      const start = new Date(`${day} ${month} ${year} ${clock} GMT+0300`);
+      assert.equal(saysMissed(sentence, start), true, sentence);
+      assert.equal(saysMissed(`${sentence} New times sent by email 9 Mar 11:52: Wed 10 Mar 10:00, Thu 11 Mar 10:00 Riyadh.`, start), true, sentence);
+      assert.equal(saysMissed(sentence, new Date(start.getTime() + 86_400_000)), false, sentence);
+    }
+  });
+
+  it('is read in one pass, however long the notes are', () => {
+    const long = `${'call did not happen: did not join on '.repeat(4000)}${NOTE}`;
+    const from = performance.now();
+    assert.equal(saysMissed(long, START), true);
+    assert.ok(performance.now() - from < 500);
   });
 });
 

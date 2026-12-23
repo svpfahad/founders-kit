@@ -4,7 +4,7 @@
  * estimate: a person counts once when a log says they replied, agreed,
  * declined, booked or were interviewed.
  */
-import type { ChannelId } from '../../../shared/types.ts';
+import type { ChannelId, NewTimes } from '../../../shared/types.ts';
 import { PATHS } from '../config.ts';
 import { Cache, listDir, readText, signature } from '../lib/files.ts';
 import { parseCsv, type CsvTable } from '../lib/csv.ts';
@@ -74,6 +74,33 @@ function dailyFiles(prefix: string): string[] {
 }
 
 const EMPTY_TABLE: CsvTable = { header: [], rows: [], badLines: [] };
+
+/** "founder_follows", anywhere in a status: the founder writes to this person, and the autopilot does not. */
+const FOUNDER_CHAT = /(?:^|;)\s*founder_follows\b/i;
+/** "do_not_contact" in the same place: nobody writes to this person. */
+const NO_CONTACT = /(?:^|;)\s*do_not_contact\b/i;
+
+/**
+ * Tells who offers a person a new time after a missed call: the autopilot, unless a mark in the WhatsApp
+ * log or in the prospect list says that the founder keeps the chat, or that nobody may write to them.
+ * The autopilot for everyone, when neither file can be read.
+ */
+export function newTimesFrom(): (name: string) => NewTimes {
+  const kept = new Set<string>();
+  const silent = new Set<string>();
+  for (const file of [PATHS.whatsappLog, PATHS.prospects]) {
+    try {
+      for (const row of table(file).rows) {
+        const person = personKey(row.person ?? '');
+        if (person !== '' && FOUNDER_CHAT.test(row.status ?? '')) kept.add(person);
+        if (person !== '' && NO_CONTACT.test(row.status ?? '')) silent.add(person);
+      }
+    } catch {
+      // readOutreach says on Health that the file cannot be read.
+    }
+  }
+  return (name) => (silent.has(personKey(name)) ? 'nobody' : kept.has(personKey(name)) ? 'founder' : 'autopilot');
+}
 
 export function readOutreach(sources: Sources, booked: ReadonlyArray<BookedVia> = []): OutreachNumbers {
   const one = (id: string, label: string, readFrom: string, file: string, unit: string, units?: string): CsvTable =>

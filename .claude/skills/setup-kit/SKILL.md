@@ -25,7 +25,7 @@ Use full paths: this conversation may have started in any folder.
 - **The kit folder** is the one three levels above this file: `<kit>/.claude/skills/setup-kit/SKILL.md`. Check: `<kit>/scripts/render.mjs` exists.
 - **The settings file**: the environment variable `KIT_CONFIG` if it is set, else `~/.founders-kit/config.json`.
 - **The outreach folder**: `outreachFolder` in the settings (`~` is the home folder).
-- **The autopilot's instructions**: `<outreach folder>/.kit/autopilot-SKILL.md`, and beside it the parts a run opens when it needs them (`new-people.md`, `after-call.md`, `no-recording.md`, `feed.md`, `find-people.md`). Rendered from the settings: never edit them by hand.
+- **The autopilot's instructions**: `<outreach folder>/.kit/autopilot-SKILL.md`, and beside it the parts a run opens when it needs them (`new-people.md`, `after-call.md`, `no-recording.md`, `no-show.md`, `whats-due.md` with its script `whats-due.py` and the settings `whats-due.json`, `whatsapp.md`, `written-answers.md`, `feed.md`, `find-people.md`). Rendered from the settings: never edit them by hand.
 
 ## Which way in
 
@@ -67,7 +67,7 @@ Say what is coming: seven steps, 30 to 60 minutes, nothing is sent. Say too: "Th
 If they stop halfway, the message brings them back: look at what is already done and go on from there.
 
 ### 1. Read the settings
-Run `node "<kit>/scripts/render.mjs" --check --json`, then read the settings file. If the outreach folder, or in its `.kit` folder one of `autopilot-SKILL.md`, `new-people.md`, `after-call.md`, `no-recording.md`, `feed.md` and `find-people.md`, is missing, run `node "<kit>/scripts/render.mjs" --json` once. Check that this Mac's clock is on Riyadh time (`date +%z` says +0300): the timetable runs on it. If not, say so, and the founder changes it in System Settings.
+Run `node "<kit>/scripts/render.mjs" --check --json`, then read the settings file. If the outreach folder, or in its `.kit` folder one of `autopilot-SKILL.md`, `new-people.md`, `after-call.md`, `no-recording.md`, `no-show.md`, `whats-due.md`, `whats-due.py`, `whats-due.json`, `whatsapp.md`, `written-answers.md`, `feed.md` and `find-people.md`, is missing, run `node "<kit>/scripts/render.mjs" --json` once. Check that this Mac's clock is on Riyadh time (`date +%z` says +0300): the timetable runs on it. If not, say so, and the founder changes it in System Settings.
 
 ### 2. The scheduled task
 Load the Claude app's scheduled-task tools (search for "scheduled tasks") and read their own descriptions first: their details can change. You need the ones that list, create and update tasks. If this conversation has none, it is not running in the Claude desktop app: ask the founder to open one there with the same message.
@@ -143,7 +143,7 @@ Tell the founder what is ready: the task, the guide, the people, the messages. T
 For "Refresh my Founders Kit autopilot", after an update of the kit or a changed setting. It changes the task's instructions, timetable and model, and nothing else without a yes: no people, no guide, no messages, and the task stays on or off as it is.
 
 1. `node "<kit>/scripts/render.mjs" --check --json`. Problems: say them and stop. If `hq` is false in the settings, run it once more without `--check`, so that the instructions file is current (with HQ, HQ and `setup.sh` do that).
-2. Read `schedule.cron` and `models.autopilot` from the settings. Check that `<outreach folder>/.kit/` has `autopilot-SKILL.md`, `new-people.md`, `after-call.md`, `no-recording.md`, `feed.md` and `find-people.md`. If one is missing, the founder saves the setup in HQ again or runs `bash setup.sh`.
+2. Read `schedule.cron` and `models.autopilot` from the settings. Check that `<outreach folder>/.kit/` has `autopilot-SKILL.md`, `new-people.md`, `after-call.md`, `no-recording.md`, `no-show.md`, `whats-due.md`, `whats-due.py`, `whats-due.json`, `whatsapp.md`, `written-answers.md`, `feed.md` and `find-people.md`. If one is missing, the founder saves the setup in HQ again or runs `bash setup.sh`.
 3. List the scheduled tasks. No `stage02-autopilot`: go to "After HQ's setup screens", step 2.
 4. Compare the task's text, without the lines between the two `---`, with the instructions file. If they differ, put the instructions in as in step 2 there. If they are the same, leave them.
 5. Change the timetable and the model with the update tool if they differ from the settings. Don't pass anything about on or off. The app refuses the model: see "When a model name is refused".

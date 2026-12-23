@@ -2,7 +2,7 @@
 
 **First step (2 minutes):** read [What you need](#what-you-need). You don't have to check everything by hand: the setup checks your Mac and says what is missing.
 
-This kit runs the outreach for the customer interviews of a founder programme. It finds people who fit your project, writes to them in your name, answers their replies and books calls on your calendar. For each call it prepares a script. After the call it writes the notes and prepares the entry for the portal. You hold the interviews. The emails, the answers and the bookings go out without asking you first.
+This kit runs the outreach for the customer interviews of a founder programme. It finds people who fit your project, writes to them in your name, answers their replies, books calls on your calendar and reminds people before the call. For each call it prepares a script. After the call it writes the notes and prepares the entry for the portal. You hold the interviews. The emails, the answers and the bookings go out without asking you first.
 
 **What it does not do:** it does not hold interviews, it cannot promise that people answer, and it can make mistakes in your name.
 
@@ -28,7 +28,7 @@ Plan about two hours. Part of it is waiting for downloads, and you can stop afte
 
 **2. Move the folder to a lasting place (1 minute).** In Finder choose **Go**, then **Home**. Drag the kit's folder there and name it `founders-kit`. Don't leave it in Downloads: the setup stops there.
 
-**3. Install two free tools (15 to 40 minutes, mostly waiting).** HQ needs both.
+**3. Install two free tools (15 to 40 minutes, mostly waiting).** HQ and the autopilot need both.
 
 - **Node:** on [nodejs.org](https://nodejs.org/en/download) get the macOS installer of the version marked LTS, and open it. It can ask for your Mac's password. That is normal for an installer.
 - **Apple's Command Line Tools:** press Command and Space, type `Terminal`, press Return. Terminal is an app where you type commands. Paste this line and press Return:
