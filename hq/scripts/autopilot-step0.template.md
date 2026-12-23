@@ -36,7 +36,7 @@ Points 5 to 7 come at the END of a run, after the steps further down.
 
 5. PORTAL CHECK, in every full run, and in any run with a `portal <NN>` tick. In your own Chrome tab open {{programme.portalUrl}} and read how many of the {{programme.interviewsNeeded}} interviews it shows as submitted, then the list of the interviews. A slot is one interview's entry there.
    - Only read here: never click Submit, Save, Add or a field, and open no form. It asks to sign in or does not load: skip this point.
-   - For each person shown as submitted, the `submitted_in_portal` cell of their tracker row becomes `yes (portal slot <NN>; submitted by the founder, seen <YYYY-MM-DD HH:MM>)`, also where it said "draft". A cell that already starts with "yes" stays, and so does the rest of the row. The confirmation form follows in the next full run.
+   - For each person shown as submitted, the `submitted_in_portal` cell of their tracker row becomes `yes (portal slot <NN>; submitted by the founder, seen <YYYY-MM-DD HH:MM>)`, also where it said "draft". A cell that already starts with "yes" stays, and so does the rest of the row. The confirmation form follows in the next full run{{#if programme.writtenAnswers}}, for an interview in writing only if part 6 of .kit/written-answers.md says so{{/if}}.
    - Put the count and the time in "portal" in the feed.
 
 6. BOOKED-CALLS CHECK, in every full run, in the same tab. Open the calendar of CALENDAR CHECK (below) in its Schedule view (/r/agenda in place of /r/week), read the next 21 days, and look for the event of each row of bookings.csv dated today or later.

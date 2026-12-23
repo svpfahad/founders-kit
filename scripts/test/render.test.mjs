@@ -529,7 +529,7 @@ describe('the real kit', () => {
     const off = rendered((c) => (c.programme.writtenAnswers = false));
     assert.match(off['written-answers.md'], /switched off/);
     assert.doesNotMatch(off['written-answers.md'], /^## /m);
-    for (const [name, text] of Object.entries(off)) if (name !== 'written-answers.md') assert.doesNotMatch(text, /written-answers|; questions/, name);
+    for (const [name, text] of Object.entries(off)) if (name !== 'written-answers.md') assert.doesNotMatch(text, /written-answers|; questions|interview in writing/, name);
     assert.match(off['autopilot-SKILL.md'], /send three short questions that fit them, and still ask/);
 
     for (const portalSubmit of ['founder', 'autopilot']) {
@@ -548,8 +548,23 @@ describe('the real kit', () => {
       for (const list of [/^Warm leads: .*questions or founder_follows\.$/m, /^For people who never answered.*questions or founder_follows\./m]) assert.match(main, list, 'whoever has questions gets no nudge');
       assert.match(on['after-call.md'], /- `format` starts with "written": there was no call\./);
       assert.match(on['after-call.md'], /not for an interview in writing unless part 6 of \.kit\/written-answers\.md says so/);
-      assert.match(on['written-answers.md'], /THE CONFIRMATION FORM confirms a call, and there was none\. So send no form and mention none/);
-      assert.match(on['written-answers.md'], /NEVER PRESS SUBMIT for an interview in writing/);
+      assert.match(on['written-answers.md'], /THE CONFIRMATION FORM confirms a call, and there was none\. So send no form and mention none, unless that line or note says/);
+      const rules = on['written-answers.md'];
+      assert.match(rules, /by points 1 to 4 of part D of \.kit\/after-call\.md and nothing after them[^\n]*NEVER PRESS SUBMIT for an interview in writing/);
+      // Point 5 of part D is where a call is submitted, so it must never be among them.
+      const partD = /^## D\. [^]*?(?=^## E\. )/m.exec(on['after-call.md'])[0];
+      for (const point of partD.split(/^(?=\d\. )/m).slice(1, 5)) assert.doesNotMatch(point, /click Submit/);
+      const reminder = /only while none of these stands after `; questions` in the status: ([^.]*)\./.exec(rules)[1];
+      for (const mark of ['answered', 'questions reminded', 'declined', 'booked', 'bounced', 'founder_follows']) assert.ok(reminder.includes(`\`; ${mark}\``), `no reminder after "${mark}"`);
+      assert.match(rules, /Never someone who said no to the interview itself and not only to a call/);
+      assert.match(rules, /It is their name, their organisation or everything they wrote: write no further row, file or slot for them, and TELL /);
+      assert.match(main, /with `; questions` in the status sends their answers or wants something kept out\./, 'a late wish must open the file too');
+      assert.match(rules, /add `; answered <date>` \(for each round anew\)[^]*No `; answered` stands after it 4 days later/);
+      assert.match(rules, /`KEEP OUT: their supplier's name`[^]*its lines `KEEP OUT:` hold for both files and the portal[^]*`\[left out at their request\]`/);
+      assert.match(main, /the line "Is away" does not count then/);
+      assert.match(main, /^- Is away, or asks you to write later/m);
+      assert.match(main, /The confirmation form follows in the next full run, for an interview in writing only if part 6 of \.kit\/written-answers\.md says so\./);
+      assert.match(rules, /it has the first questions[^\n]*The further questions and all answers are in the thread\./, 'the second round belongs in the files too');
       assert.match(on['written-answers.md'], /My supervisors and I may read them, and I use an AI assistant to write them up/);
     }
   });

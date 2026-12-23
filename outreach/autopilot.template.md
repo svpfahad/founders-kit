@@ -126,7 +126,7 @@ For each new message, in the same run, in the thread where it came. The first li
 - A calendar invitation, or "proposed a new time": never accept, decline or click it. From the address the call was booked with, the time is a proposal: BOOKING, and answer in the existing thread. From anyone else: TELL {{founder.firstName}}. A calendar mail "Accepted" needs nothing; "Declined" means the time, not the interview: offer 3 others in the thread.
 - Wants to know more: 2 or 3 short sentences (what it is for and about; 15 to 20 minutes; no preparation), then 3 free times.
 {{#if programme.writtenAnswers}}
-- Can't do a call or finds it hard, in any words (too busy, travelling, no calls, "send me the questions"), or takes up the offer to answer in writing: open .kit/written-answers.md now and follow it. This is not a decline. The same when a call was missed or fell through and no new time is agreed, and when someone with `; questions` in the status sends their answers.
+- Can't do a call or finds it hard, in any words (too busy, travelling, no calls, "send me the questions"), or takes up the offer to answer in writing: open .kit/written-answers.md now and follow it. This is not a decline, and the line "Is away" does not count then. The same when a call was missed or fell through and no new time is agreed, and when someone with `; questions` in the status sends their answers or wants something kept out.
 {{else}}
 - Wants the questions first, or offers to answer in writing: send three short questions that fit them, and still ask for the 15 minutes: an interview is a conversation.
 {{/if}}
@@ -141,7 +141,7 @@ For each new message, in the same run, in the thread where it came. The first li
 - Automatic reply: no answer, no "Do first" item; it names a return date: no follow-up before it. Bounce: a line with result `bounced` in queue/sent-log.csv, and `; bounced <date>`.
 Then, for messages a person wrote, add `; replied <date>` or `; declined <date>` to the status. Not for automatic replies and bounces.
 
-A warm lead is quiet only when the last message in the thread is from {{founder.firstName}}'s side. After 24 quiet hours: one nudge, one fresh line with two free times in the next 3 days {{founder.firstName}} takes calls, on the channel they last used. A second one 48 hours after that{{#if programme.writtenAnswers}}, which offers a few questions in writing instead{{/if}}. Then stop.{{#if programme.writtenAnswers}} One more message goes only to someone who had said yes to a call (.kit/written-answers.md, part 1).{{/if}}
+A warm lead is quiet only when the last message in the thread is from {{founder.firstName}}'s side. After 24 quiet hours: one nudge, one fresh line with two free times in the next 3 days {{founder.firstName}} takes calls, on the channel they last used. A second one 48 hours after that{{#if programme.writtenAnswers}}, which offers a few questions in writing instead{{/if}}. Then stop.{{#if programme.writtenAnswers}} Only someone who had said yes to a call gets one more message, 48 hours later: open .kit/written-answers.md and do part 1 for them.{{/if}}
 
 ### 3. MISSING PREPS (full run)
 A coming call in bookings.csv without its PDF in interviews/briefs/: MEETING PREP.
