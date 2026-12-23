@@ -666,7 +666,23 @@ describe('the real kit', () => {
     const rules = byName['no-show.md'];
     assert.match(rules, /Only \S+ can say it: never conclude it yourself/);
     assert.match(rules, /`The call did not happen: <name> did not join on Tue 9 Mar 11:00 Riyadh \([^)]+, 9 Mar 2027\)\.`/, 'HQ reads this sentence');
-    assert.match(rules, /`founder_follows` in their status, in prospects\.csv or whatsapp-log\.csv: TELL [^\n]*and send nothing\./);
+    assert.match(rules, /`founder_follows` in their status, in prospects\.csv or whatsapp-log\.csv, or no thread with them that you may write in, [^\n]*: TELL [^\n]*and send nothing\./);
+    // The reminder before the call is our side's last message: rule 9 would hold the new times back.
+    assert.match(main, /side wrote after the prospect's last message, send no answer/);
+    assert.match(rules, /Nothing else from our side holds this message back, such as the reminder before the call, [^\n]*\(rule 9\) doesn't count here\./);
+    // Undo between the first look and the confirmation: somebody who did come must not hear "we missed each other".
+    for (const name of ['no-show.md', 'after-call.md']) assert.match(byName[name], /[Rr]ead dashboard-control\.md once more, right before point 4 of Step 0\. (?:Its|The) line is gone: [^\n]* So leave its id out of point 4 and do nothing for it\. It is still there: put (?:its|the) id in applied\./, name);
+    assert.match(rules, /That the click is gone from it says nothing now: HQ takes out what you confirmed\. But if the row stands under "## Calls the founder says are over"/);
+    assert.match(rules, /Several at once: the call that began last comes first/);
+    // From a practice round: somebody in the waiting room is told to the founder at once, and the calendar is looked at for each row.
+    assert.match(rules, /They write that they were there: TELL \S+ that too, first of all, because the two may still meet now\. What part 3 wrote stays until \S+ says otherwise \(part 8\)\./);
+    assert.match(rules, /answer that \(step 2, BOOKING\), note the times you offer as part 5 says at its end, send nothing on top of it, and go on with part 6\./);
+    assert.match(rules, /For every row look at the call's own event in the calendar too \(CALENDAR CHECK\)/);
+    // A click and a note for the same call: it is written down once.
+    assert.match(rules, /There is no such item, but `notes` say already that this very call, with its day and time, did not happen: it is logged, so do nothing more for it\./);
+    assert.match(rules, /Do `notes` say "not recorded, no witness, asked <date>" about this call, take those words out/, 'or the next call with this person counts as one without a recording');
+    assert.match(byName['no-recording.md'], /Write "not recorded, no witness, asked <date>" into `notes`/, 'the same words');
+    assert.match(byName['feed.md'], /moved or missed call and finished prep there has its update/);
     assert.match(rules, /counts only for the day and time it names/);
     // Moved in the calendar only: the sentence in the notes must name the time of the call that nobody came to.
     assert.match(rules, /may have moved it only there\. It is still ahead: a new time is agreed already\. It has begun: put its day and time into date_riyadh and time_riyadh first\./);

@@ -364,6 +364,10 @@ describe('which calls the founder can say nobody came to', () => {
     // What the notes say about recording during the call says so too, also when the programme counts the call.
     const counted = 'they declined recording during the call; 2026-12-22: the programme accepts it with a signed form';
     assert.deepEqual(buttons(forms([{ ...row, notes: counted }])), ['05 form']);
+    // Nobody was asked in the call: until the programme counts it, it may be a call nobody came to.
+    const asked = 'they declined recording, no witness yet; not recorded, no witness, asked 2026-12-22';
+    assert.deepEqual(buttons(forms([{ ...row, notes: asked }])), ['05 missed']);
+    assert.deepEqual(buttons(forms([{ ...row, notes: `${asked}; 2026-12-22: the programme accepts it with a signed form` }])), ['05 form']);
     // A draft in the portal is the founder's to submit.
     assert.deepEqual(forms([{ ...row, portal: 'draft (portal slot 05; filled 2026-12-22 11:30)' }]).map((f) => [f.state, f.offers]), [['yours', []]]);
   });

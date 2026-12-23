@@ -58,5 +58,5 @@ The news of the last 48 hours, newest first, 30 at most: "reply" (someone answer
 
 ## CATCH UP
 
-Do this every time you write the feed, and when the command of Step 0, point 7 prints "BEHIND". Compare the feed with the Run log of the last 48 hours and with bookings.csv: each reply, do-not-contact mark, booking, moved call and finished prep there has its update, and each booking whose booked_on is today or yesterday has a "booked" or "changed" update. Add what is missing; its "at" is the start time of the run that logged it. If nothing was missing and nothing else changed, don't rewrite the file: run `touch "{{outreachFolder}}/dashboard-feed.json"`, so that the command stays quiet.
+Do this every time you write the feed, and when the command of Step 0, point 7 prints "BEHIND". Compare the feed with the Run log of the last 48 hours and with bookings.csv: each reply, do-not-contact mark, booking, moved or missed call and finished prep there has its update, and each booking whose booked_on is today or yesterday has a "booked" or "changed" update. Add what is missing; its "at" is the start time of the run that logged it. If nothing was missing and nothing else changed, don't rewrite the file: run `touch "{{outreachFolder}}/dashboard-feed.json"`, so that the command stays quiet.
 {{/if}}

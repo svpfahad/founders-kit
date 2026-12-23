@@ -145,7 +145,7 @@ What happens then:
 Wait 10 minutes in the call. Then press **Didn't come** in HQ. At its next run the autopilot writes down that this call did not happen and offers the person three new times. It doesn't ask why.
 
 - Don't write to the person as well. If you already did, that is fine: the autopilot sees it and doesn't offer times twice.
-- The chat with the person is yours, for example on WhatsApp: the autopilot only writes it down, and you offer the new time.
+- The chat with the person is yours, for example on WhatsApp, or you agreed the call in person: the autopilot only writes it down, and you offer the new time.
 - You pressed it by mistake: press **Undo**. HQ shows it until the next run starts. After that, type a note: "(Name) did come to the call." If the message with the new times is already out, write to the person yourself.
 
 ### After the call

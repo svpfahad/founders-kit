@@ -83,7 +83,8 @@ export function formRows(slots: readonly InterviewSlot[]): Map<InterviewSlot, Fo
  * The rows a click on "Didn't come" may stand for: also those with a programme witness. Not an
  * interview in writing: there was no call to come to. Nor one whose row says that the call took place:
  * something about it is in the portal, a recording is named, its form went out, or the notes say what was
- * said about recording in the call. Nor one of two rows that would mean the same call. Each with the start of
+ * said about recording in the call, or that the programme counts it. "Not recorded, no witness" alone does not say
+ * so: the autopilot may have that from the clock. Nor one of two rows that would mean the same call. Each with the start of
  * its person's newest call (see FormRow): a call that was moved to another day is in the bookings or the
  * calendar before the tracker has the new day.
  */
@@ -92,7 +93,7 @@ export function missRows(slots: InterviewSlot[], booked: CallOf[]): Map<Intervie
   const newest = new Map(slots.map((slot) => [slot, newestCall(slot, booked, calls, slots)]));
   const out = new Map<InterviewSlot, FormRow>();
   for (const [slot, row] of namedRows(slots)) {
-    if (slot.written || slot.tookPlace || recordingAfterCall(slot.notes)) continue;
+    if (slot.written || slot.tookPlace || recordingAfterCall(slot.notes) || countsWithoutRecording(slot.notes)) continue;
     const call = newest.get(slot);
     if (call && [...newest].some(([other, theirs]) => other !== slot && theirs === call)) continue;
     out.set(slot, { ...row, since: call?.start ?? null });
