@@ -299,13 +299,12 @@ def calls(lists, settings, folder, now, command):
                 later.append((opens, "call reminder (%s) to %s" % (label, q(r.get("person")))))
                 continue
             link, mail = clean(r.get("meeting_link")), clean(r.get("official_email"))
-            end = start + timedelta(minutes=settings["callMinutes"])
             where = q(link) if link and len(link) <= 60 else "in bookings.csv, line %d" % r["line"]
             last = kind == "hour" and now + timedelta(minutes=settings["minutesBetweenRuns"] + 10) > closes
             due.append([
                 "CALL REMINDER (%s): %s, %s" % (label, q(r.get("person")), q(r.get("organisation"))),
-                "call: %s to %s Riyadh, in %d minutes. Their time zone: %s"
-                % (start.strftime("%a %d %b %H:%M"), end.strftime("%H:%M"), (start - now).total_seconds() // 60, q(r.get("their_timezone"))),
+                "call: %s Riyadh, in %d minutes. Their time zone: %s"
+                % (start.strftime("%a %d %b %H:%M"), (start - now).total_seconds() // 60, q(r.get("their_timezone"))),
                 "link or place: %s. Work email: %s" % (where, q(mail) if mail else "none"),
                 status_of(lists, who),
                 "do: two short lines with the time and the link, in the thread where the call was agreed. How: part 1 of .kit/whats-due.md.",
@@ -511,7 +510,7 @@ def load_settings():
             s = json.load(f)
         s["dueDate"] = date.fromisoformat(s["dueDate"])
         if not (isinstance(s["callDays"], list) and set(s["callDays"]) & set(WEEK) and isinstance(s["writtenAnswers"], bool)
-                and all(isinstance(s[k], int) for k in ("callMinutes", "interviewsNeeded", "emailsPerRun", "minutesBetweenRuns"))
+                and all(isinstance(s[k], int) for k in ("interviewsNeeded", "emailsPerRun", "minutesBetweenRuns"))
                 and all(isinstance(entry, str) for entry in s["neverWriteTo"])):
             raise ValueError
     except (OSError, ValueError, KeyError, TypeError):

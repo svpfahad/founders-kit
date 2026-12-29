@@ -520,6 +520,19 @@ describe('the real kit', () => {
     });
   }
 
+  it('without HQ, no text that becomes the founder\'s own speaks of HQ', { skip }, () => {
+    const home = scratch('home');
+    const own = (hq) => {
+      const config = settings(home, (c) => (c.hq = hq));
+      const { files } = renderAll({ config, kitRoot: KIT, home });
+      return files.filter((f) => f.path.startsWith(config.outreachFolder) && f.path.endsWith('.md') && !f.path.includes('/.kit/'));
+    };
+    const naming = (hq) => own(hq).filter((f) => /\bHQ\b/.test(String(f.content))).map((f) => path.basename(f.path));
+    assert.ok(own(false).length > 4);
+    assert.deepEqual(naming(false), []);
+    assert.ok(naming(true).includes('MEETING-BRIEF-SPEC.md'), 'with HQ it is named');
+  });
+
   it('the setup skill and CLAUDE.md name every file of the .kit folder, so that a missing one is noticed', { skip }, () => {
     const home = scratch('home');
     const { files } = renderAll({ config: settings(home), kitRoot: KIT, home });

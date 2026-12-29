@@ -4,7 +4,7 @@ A prep is a full script {{founder.firstName}} can say from hello to goodbye, in 
 
 ## Who says it
 
-{{founder.fullName}}, {{founder.background}}. {{founder.firstName}} reads the prep once, 5 to 10 minutes before the call, then keeps its page open, in HQ or a browser, and says it one step at a time. Write as if {{founder.firstName}} has not followed the details.
+{{founder.fullName}}, {{founder.background}}. {{founder.firstName}} reads the prep once, 5 to 10 minutes before the call, then keeps its page open, in {{#if hq}}HQ or {{/if}}a browser, and says it one step at a time. Write as if {{founder.firstName}} has not followed the details.
 
 ## The project
 

@@ -14,7 +14,6 @@ const SETTINGS_TEMPLATE = fs.readFileSync(path.join(KIT, 'outreach', 'whats-due.
 // December 2026: Tue 22, Wed 23, Thu 24, Fri 25, Sat 26, Sun 27, Mon 28.
 const DEFAULTS = {
   callDays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'],
-  callMinutes: 30,
   dueDate: '2027-01-10',
   interviewsNeeded: 3,
   writtenAnswers: true,
@@ -109,7 +108,8 @@ test('the morning reminder runs from 08:00 to three hours before, the other from
   assert.equal(w.at(at('2026-12-24', '14:00'), 'calls'), 'No call reminder due.\n', 'the day after');
 
   const text = w.at(at('2026-12-23', '14:00'), 'calls');
-  assert.match(text, /call: Wed 23 Dec 15:00 to 15:30 Riyadh, in 60 minutes\. Their time zone: "Africa\/Cairo"/);
+  // No end time: bookings.csv has none, and the length in the settings may have changed since the call was booked.
+  assert.match(text, /call: Wed 23 Dec 15:00 Riyadh, in 60 minutes\. Their time zone: "Africa\/Cairo"/);
   assert.match(text, /link or place: "https:\/\/meet\.example\.com\/abc-defg-hij"\. Work email: "omar@example\.com"/);
   assert.match(text, /status: not in prospects\.csv/);
   assert.match(text, /How: part 1 of \.kit\/whats-due\.md\./);
@@ -667,7 +667,6 @@ test('the renderer writes the script as it is and its settings from yours', () =
   assert.equal(kit('whats-due.py').onlyIfMissing, false);
   assert.deepEqual(JSON.parse(String(kit('whats-due.json').content)), {
     callDays: config.calls.days,
-    callMinutes: config.calls.minutes,
     dueDate: config.programme.dueDate,
     interviewsNeeded: config.programme.interviewsNeeded,
     writtenAnswers: true,
